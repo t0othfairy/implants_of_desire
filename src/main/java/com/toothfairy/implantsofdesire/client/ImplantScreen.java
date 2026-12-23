@@ -4,6 +4,8 @@ import com.toothfairy.implantsofdesire.ImplantItem;
 import com.toothfairy.implantsofdesire.ImplantsOfDesire;
 import com.toothfairy.implantsofdesire.Network;
 import com.toothfairy.implantsofdesire.PartType;
+import com.toothfairy.implantsofdesire.Stats;
+import net.minecraft.client.gui.components.Button;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -27,6 +29,7 @@ public class ImplantScreen extends Screen {
 	private static final int IMAGE_HEIGHT = 941;
 
 	private BodyPart selected;
+	private Button eyesButton;
 	private float scale;
 	private float left;
 	private float top;
@@ -55,6 +58,9 @@ public class ImplantScreen extends Screen {
 		left = (width - IMAGE_WIDTH * scale) / 2.0F;
 		top = (height - IMAGE_HEIGHT * scale) / 2.0F;
 		minecraft.getTextureManager().getTexture(BACKGROUND).setFilter(true, false);
+		// Drawn by hand in render(), otherwise the background image would cover it.
+		eyesButton = addWidget(Button.builder(Component.translatable("screen.implants_of_desire.eyes_button"),
+				button -> minecraft.setScreen(new EyeScreen(this))).bounds(4, height - 22, 80, 18).build());
 	}
 
 	@Override
@@ -118,6 +124,8 @@ public class ImplantScreen extends Screen {
 		graphics.pose().popPose();
 
 		renderPlayer(graphics);
+		renderHumanity(graphics);
+		eyesButton.render(graphics, mouseX, mouseY, partialTick);
 
 		Component caption = selected == null
 				? Component.translatable("screen.implants_of_desire.open")
@@ -177,6 +185,23 @@ public class ImplantScreen extends Screen {
 							? 0xFFFFFFFF : 0xFF000000 | stack.getHoverName().getStyle().getColor().getValue());
 		}
 		graphics.pose().popPose();
+	}
+
+	private void renderHumanity(GuiGraphics graphics) {
+		if (minecraft.player == null) {
+			return;
+		}
+		int humanity = ClientState.humanity(minecraft.player.getUUID());
+		int x1 = screenX(640);
+		int x2 = screenX(1032);
+		int y1 = screenY(868);
+		int y2 = Math.max(y1 + 5, screenY(896));
+		graphics.fill(x1 - 1, y1 - 1, x2 + 1, y2 + 1, 0xFFFF2038);
+		graphics.fill(x1, y1, x2, y2, 0xFF12050A);
+		graphics.fill(x1, y1, x1 + (x2 - x1) * humanity / 100, y2,
+				humanity <= Stats.PSYCHOSIS_HUMANITY ? 0xFF8B0000 : 0xFFB01830);
+		graphics.drawCenteredString(font, Component.translatable("hud.implants_of_desire.humanity")
+				.append(" " + humanity + "/100"), (x1 + x2) / 2, (y1 + y2 - font.lineHeight) / 2 + 1, 0xFFFFFFFF);
 	}
 
 	private void renderPlayer(GuiGraphics graphics) {
@@ -246,6 +271,9 @@ public class ImplantScreen extends Screen {
 		}
 		if (button == 1) {
 			selected = null;
+			return true;
+		}
+		if (eyesButton.mouseClicked(mouseX, mouseY, button)) {
 			return true;
 		}
 		if (selected != null) {

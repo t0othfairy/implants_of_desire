@@ -2,12 +2,15 @@ package com.toothfairy.implantsofdesire;
 
 import java.util.Map;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import java.util.function.Consumer;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -21,12 +24,24 @@ public class ImplantsOfDesire implements ModInitializer {
 			BlockBehaviour.Properties.of().strength(2.0F).sound(SoundType.METAL).noOcclusion());
 
 	public static final ImplantItem SIXTH_SENSE =
-			new ImplantItem(ImplantLogic.SIXTH_SENSE, 4, PartType.NERVOUS_SYSTEM);
+			new ImplantItem(ImplantLogic.SIXTH_SENSE, 4, PartType.NERVOUS_SYSTEM, 20);
 
-	public static final Map<String, ImplantItem> IMPLANTS = Map.of(SIXTH_SENSE.implantId, SIXTH_SENSE);
+	public static final ImplantItem RADIATOR =
+			new ImplantItem(ImplantLogic.RADIATOR, 2, PartType.SKIN, 6);
+
+	public static final Map<String, ImplantItem> IMPLANTS = Map.of(
+			SIXTH_SENSE.implantId, SIXTH_SENSE, RADIATOR.implantId, RADIATOR);
 
 	public static ResourceLocation id(String path) {
 		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+	}
+
+	private static void tab(String name, Item icon, Consumer<CreativeModeTab.Output> items) {
+		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id(name), FabricItemGroup.builder()
+				.title(Component.translatable("itemGroup.implants_of_desire." + name))
+				.icon(() -> new ItemStack(icon))
+				.displayItems((parameters, output) -> items.accept(output))
+				.build());
 	}
 
 	@Override
@@ -34,10 +49,13 @@ public class ImplantsOfDesire implements ModInitializer {
 		Registry.register(BuiltInRegistries.BLOCK, id("implant_chair"), IMPLANT_CHAIR);
 		Item item = Registry.register(BuiltInRegistries.ITEM, id("implant_chair"),
 				new BlockItem(IMPLANT_CHAIR, new Item.Properties()));
-		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.accept(item));
 
 		IMPLANTS.forEach((name, implant) -> Registry.register(BuiltInRegistries.ITEM, id(name), implant));
-		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT).register(entries -> IMPLANTS.values().forEach(entries::accept));
+		tab("implants", SIXTH_SENSE, output -> {
+			output.accept(SIXTH_SENSE);
+			output.accept(RADIATOR);
+		});
+		tab("blocks", item, output -> output.accept(item));
 		ImplantLogic.register();
 	}
 }

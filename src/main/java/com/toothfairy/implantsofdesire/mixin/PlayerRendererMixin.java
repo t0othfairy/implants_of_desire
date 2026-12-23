@@ -19,7 +19,7 @@ public class PlayerRendererMixin {
 		float progress = ClientState.dodgeProgress(player.getUUID());
 		if (progress >= 0) {
 			float yaw = player.yBodyRot * Mth.DEG_TO_RAD;
-			double shift = Math.sin(progress * Math.PI * 2) * 0.35;
+			double shift = Math.sin(progress * Math.PI * 2) * 0.2;
 			info.setReturnValue(info.getReturnValue().add(Mth.cos(yaw) * shift, 0, Mth.sin(yaw) * shift));
 		}
 	}

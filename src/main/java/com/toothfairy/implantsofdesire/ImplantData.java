@@ -7,13 +7,14 @@ import java.util.Collections;
 import java.util.List;
 
 /** Everything saved for a player. Empty slots are empty strings. */
-public record ImplantData(List<String> slots, float heat, int coolDelay) {
-	public static final ImplantData EMPTY = new ImplantData(Collections.nCopies(PartType.TOTAL, ""), 0.0F, 0);
+public record ImplantData(List<String> slots, float heat, int coolDelay, int humanityOverride) {
+	public static final ImplantData EMPTY = new ImplantData(Collections.nCopies(PartType.TOTAL, ""), 0.0F, 0, -1);
 
 	public static final Codec<ImplantData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.STRING.listOf().fieldOf("slots").forGetter(ImplantData::slots),
 			Codec.FLOAT.fieldOf("heat").forGetter(ImplantData::heat),
-			Codec.INT.fieldOf("cool_delay").forGetter(ImplantData::coolDelay)
+			Codec.INT.fieldOf("cool_delay").forGetter(ImplantData::coolDelay),
+			Codec.INT.optionalFieldOf("humanity_override", -1).forGetter(ImplantData::humanityOverride)
 	).apply(instance, ImplantData::new));
 
 	public ImplantData withSlot(int slot, String implant) {
@@ -22,7 +23,20 @@ public record ImplantData(List<String> slots, float heat, int coolDelay) {
 			copy.add("");
 		}
 		copy.set(slot, implant);
-		return new ImplantData(List.copyOf(copy), heat, coolDelay);
+		return new ImplantData(List.copyOf(copy), heat, coolDelay, humanityOverride);
+	}
+
+	public ImplantData withHeat(float newHeat, int delay) {
+		return new ImplantData(slots, newHeat, delay, humanityOverride);
+	}
+
+	public ImplantData withHumanityOverride(int value) {
+		return new ImplantData(slots, heat, coolDelay, value);
+	}
+
+	/** The test command can set humanity directly. */
+	public int humanity() {
+		return humanityOverride >= 0 ? humanityOverride : Stats.humanity(slots);
 	}
 
 	public String slot(int slot) {

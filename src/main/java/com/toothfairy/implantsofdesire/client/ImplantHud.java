@@ -1,5 +1,6 @@
 package com.toothfairy.implantsofdesire.client;
 
+import com.toothfairy.implantsofdesire.Stats;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -19,12 +20,10 @@ final class ImplantHud {
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 
-		// Red flash at the screen sides, visible in first person.
+		PsychosisGlitch.render(graphics, ClientState.humanity(client.player.getUUID()));
 		float dodge = ClientState.dodgeProgress(client.player.getUUID());
 		if (dodge >= 0) {
-			int color = (int) (110 * (1.0F - dodge)) << 24 | 0x90000C;
-			graphics.fill(0, 0, width / 12, height, color);
-			graphics.fill(width - width / 12, 0, width, height, color);
+			renderDodge(graphics, width, height, dodge);
 		}
 
 		int heat = Mth.ceil(ClientState.heat(client.player.getUUID()));
@@ -35,12 +34,36 @@ final class ImplantHud {
 		if (changedAt == 0 || Util.getMillis() - changedAt > 5000) {
 			return;
 		}
-		float fill = Mth.clamp(heat / 100.0F, 0.0F, 1.0F);
+		float max = Stats.maxHeat(ClientState.slots(client.player.getUUID()));
+		float fill = Mth.clamp(heat / max, 0.0F, 1.0F);
 		int x = width - 100;
 		int y = height - 14;
 		graphics.fill(x - 1, y - 1, x + 91, y + 7, 0xC0000000);
 		graphics.fill(x, y, x + Math.round(90 * fill), y + 6, 0xFF000000 | Mth.hsvToRgb((1.0F - fill) / 3.0F, 1.0F, 1.0F));
-		graphics.drawString(client.font, Component.translatable("hud.implants_of_desire.heat").append(" " + heat + "/100"),
+		graphics.drawString(client.font, Component.translatable("hud.implants_of_desire.heat").append(" " + heat + "/" + (int) max),
 				x, y - 11, 0xFFFFFFFF);
+	}
+
+	/** Soft red edges and thin speed lines, visible in first person. */
+	private static void renderDodge(GuiGraphics graphics, int width, int height, float progress) {
+		float strength = (float) Math.sin(Math.PI * Math.min(1.0F, progress * 0.8F + 0.2F));
+		int edge = Math.max(16, width / 7);
+		for (int x = 0; x < edge; x += 2) {
+			float near = 1.0F - x / (float) edge;
+			int color = (int) (150 * strength * near * near) << 24 | 0x8A0010;
+			graphics.fill(x, 0, x + 2, height, color);
+			graphics.fill(width - x - 2, 0, width - x, height, color);
+		}
+		for (int i = 0; i < 14; i++) {
+			int y = (i * 97 + 31) % Math.max(1, height);
+			int length = edge / 2 + (i * 53) % edge;
+			int move = (int) (progress * edge);
+			int alpha = (int) (170 * strength) << 24;
+			if (i % 2 == 0) {
+				graphics.fill(move, y, move + length, y + 1, alpha | 0xFF2038);
+			} else {
+				graphics.fill(width - move - length, y, width - move, y + 1, alpha | 0x200004);
+			}
+		}
 	}
 }

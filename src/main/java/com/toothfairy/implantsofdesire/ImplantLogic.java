@@ -1,5 +1,10 @@
 package com.toothfairy.implantsofdesire;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -26,10 +31,10 @@ import net.minecraft.world.item.ItemStack;
 /** Server side: installing implants, heat and implant effects. */
 public final class ImplantLogic {
 	public static final String SIXTH_SENSE = "sixth_sense_stimulator";
-	private static final float MAX_HEAT = 100.0F;
+	public static final String RADIATOR = "radiator_plate";
 	private static final float DODGE_HEAT = 8.0F;
-	private static final float DODGE_CHANCE = 0.7F;
-	private static final float COOLING_PER_TICK = 2.0F / 20.0F;
+	private static final float DODGE_CHANCE = 0.85F;
+	private static final float PSYCHOSIS_FAIL_CHANCE = 0.05F;
 
 	private static AttachmentType<ImplantData> data;
 	/** The last projectile rolled for each player, so that one arrow gets one roll. */
@@ -44,6 +49,7 @@ public final class ImplantLogic {
 				.copyOnDeath()
 				.buildAndRegister(ImplantsOfDesire.id("data"));
 
+		registerCommand();
 		PayloadTypeRegistry.playS2C().register(Network.State.TYPE, Network.State.CODEC);
 		PayloadTypeRegistry.playS2C().register(Network.Dodge.TYPE, Network.Dodge.CODEC);
 		PayloadTypeRegistry.playC2S().register(Network.Install.TYPE, Network.Install.CODEC);
@@ -60,7 +66,7 @@ public final class ImplantLogic {
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> {
 			ImplantData current = get(player);
 			if (!alive) {
-				player.setAttached(data, new ImplantData(current.slots(), 0.0F, 0));
+				player.setAttached(data, current.withHeat(0.0F, 0));
 			}
 			broadcast(player, state(player));
 		});
@@ -69,13 +75,31 @@ public final class ImplantLogic {
 				!(entity instanceof ServerPlayer player && amount > 0 && tryDodge(player, source)));
 	}
 
+	/** /implants humanity <0..100|reset> for testing, operators only. */
+	private static void registerCommand() {
+		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
+				Commands.literal("implants").requires(source -> source.hasPermission(2))
+						.then(Commands.literal("humanity")
+								.then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+										.executes(context -> setHumanity(context.getSource().getPlayerOrException(),
+												IntegerArgumentType.getInteger(context, "value"))))
+								.then(Commands.literal("reset")
+										.executes(context -> setHumanity(context.getSource().getPlayerOrException(), -1))))));
+	}
+
+	private static int setHumanity(ServerPlayer player, int value) {
+		player.setAttached(data, get(player).withHumanityOverride(value));
+		broadcast(player, state(player));
+		return 1;
+	}
+
 	private static ImplantData get(ServerPlayer player) {
 		return player.getAttachedOrElse(data, ImplantData.EMPTY);
 	}
 
 	private static Network.State state(ServerPlayer player) {
 		ImplantData current = get(player);
-		return new Network.State(player.getUUID(), current.slots(), current.heat());
+		return new Network.State(player.getUUID(), current.slots(), current.heat(), current.humanity());
 	}
 
 	private static void broadcast(ServerPlayer player, CustomPacketPayload payload) {
@@ -124,11 +148,12 @@ public final class ImplantLogic {
 			return;
 		}
 		if (current.coolDelay() > 0) {
-			player.setAttached(data, new ImplantData(current.slots(), current.heat(), current.coolDelay() - 1));
+			player.setAttached(data, current.withHeat(current.heat(), current.coolDelay() - 1));
 			return;
 		}
-		float heat = Math.max(0.0F, current.heat() - COOLING_PER_TICK);
-		player.setAttached(data, new ImplantData(current.slots(), heat, 0));
+		float heat = Math.max(0.0F, Math.min(current.heat(), Stats.maxHeat(current.slots()))
+				- Stats.coolingPerSecond(current.slots()) / 20.0F);
+		player.setAttached(data, current.withHeat(heat, 0));
 		if ((int) Math.ceil(heat) != (int) Math.ceil(current.heat())) {
 			broadcast(player, state(player));
 		}
@@ -155,16 +180,22 @@ public final class ImplantLogic {
 			return last.dodged();
 		}
 		// Right after a hit the game ignores damage anyway, and an overheated system does not respond.
-		if (player.invulnerableTime > 10 || current.heat() + DODGE_HEAT > MAX_HEAT) {
+		if (player.invulnerableTime > 10 || current.heat() + DODGE_HEAT > Stats.maxHeat(current.slots())) {
 			return false;
 		}
-		boolean dodged = player.getRandom().nextFloat() < DODGE_CHANCE;
+		boolean failed = current.humanity() <= Stats.PSYCHOSIS_HUMANITY
+				&& player.getRandom().nextFloat() < PSYCHOSIS_FAIL_CHANCE;
+		if (failed) {
+			player.displayClientMessage(Component.translatable("message.implants_of_desire.psychosis_fail")
+					.withStyle(ChatFormatting.DARK_RED), true);
+		}
+		boolean dodged = !failed && player.getRandom().nextFloat() < DODGE_CHANCE;
 		if (projectile != null) {
 			LAST_ROLL.put(player.getUUID(), new Roll(projectile.getUUID(), dodged));
 		}
 		if (dodged) {
 			int delay = 60 + player.getRandom().nextInt(61);
-			player.setAttached(data, new ImplantData(current.slots(), current.heat() + DODGE_HEAT, delay));
+			player.setAttached(data, current.withHeat(current.heat() + DODGE_HEAT, delay));
 			broadcast(player, state(player));
 			broadcast(player, new Network.Dodge(player.getUUID()));
 			player.level().playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.4F, 1.8F);

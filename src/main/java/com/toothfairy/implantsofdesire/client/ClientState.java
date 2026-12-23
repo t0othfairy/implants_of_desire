@@ -9,7 +9,7 @@ import net.minecraft.Util;
 
 /** What the client knows about players' implants. */
 public final class ClientState {
-	public static final long DODGE_MILLIS = 350;
+	public static final long DODGE_MILLIS = 200;
 
 	private static final Map<UUID, Network.State> STATES = new HashMap<>();
 	private static final Map<UUID, Long> DODGES = new HashMap<>();
@@ -35,6 +35,11 @@ public final class ClientState {
 	static float heat(UUID player) {
 		Network.State state = STATES.get(player);
 		return state == null ? 0.0F : state.heat();
+	}
+
+	static int humanity(UUID player) {
+		Network.State state = STATES.get(player);
+		return state == null ? 100 : state.humanity();
 	}
 
 	/** Progress of the dodge animation from 0 to 1, or -1 when there is none. */

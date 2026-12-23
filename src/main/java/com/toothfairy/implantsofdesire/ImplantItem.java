@@ -2,6 +2,7 @@ package com.toothfairy.implantsofdesire;
 
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -14,12 +15,15 @@ public class ImplantItem extends Item {
 	public final String implantId;
 	public final int level;
 	public final PartType part;
+	/** How much humanity the implant takes away. */
+	public final int cost;
 
-	public ImplantItem(String implantId, int level, PartType part) {
+	public ImplantItem(String implantId, int level, PartType part, int cost) {
 		super(new Item.Properties().stacksTo(1));
 		this.implantId = implantId;
 		this.level = level;
 		this.part = part;
+		this.cost = cost;
 	}
 
 	@Override
@@ -32,7 +36,9 @@ public class ImplantItem extends Item {
 		lines.add(Component.translatable("tooltip.implants_of_desire.level", level == 6 ? "Ω" : String.valueOf(level))
 				.withStyle(style -> style.withColor(COLORS[level - 1])));
 		lines.add(Component.translatable("tooltip.implants_of_desire.slot",
-				Component.translatable("part.implants_of_desire." + part.name().toLowerCase(Locale.ROOT))));
-		lines.add(Component.translatable("tooltip.implants_of_desire." + implantId));
+				Component.translatable("part.implants_of_desire." + part.name().toLowerCase(Locale.ROOT)))
+				.withStyle(ChatFormatting.DARK_GRAY));
+		lines.add(Component.translatable("tooltip.implants_of_desire.humanity", cost).withStyle(ChatFormatting.DARK_GRAY));
+		lines.add(Component.translatable("tooltip.implants_of_desire." + implantId).withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

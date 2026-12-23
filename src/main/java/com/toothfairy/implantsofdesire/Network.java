@@ -10,12 +10,13 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 public final class Network {
-	public record State(UUID player, List<String> slots, float heat) implements CustomPacketPayload {
+	public record State(UUID player, List<String> slots, float heat, int humanity) implements CustomPacketPayload {
 		public static final Type<State> TYPE = new Type<>(ImplantsOfDesire.id("state"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.composite(
 				UUIDUtil.STREAM_CODEC, State::player,
 				ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), State::slots,
 				ByteBufCodecs.FLOAT, State::heat,
+				ByteBufCodecs.VAR_INT, State::humanity,
 				State::new);
 
 		@Override

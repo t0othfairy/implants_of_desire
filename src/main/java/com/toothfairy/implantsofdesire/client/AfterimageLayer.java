@@ -23,7 +23,7 @@ public class AfterimageLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
 			return;
 		}
 		int alpha = (int) (170 * (1.0F - progress));
-		float distance = 0.45F + 0.45F * progress;
+		float distance = 0.22F + 0.2F * progress;
 		for (int side : new int[] {-1, 1}) {
 			pose.pushPose();
 			pose.translate(side * distance, 0.0F, 0.0F);

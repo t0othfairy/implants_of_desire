@@ -28,5 +28,9 @@
       "config": "implants_of_desire.client.mixins.json",
       "environment": "client"
     }
-  ]
+  ],
+  "suggests": {
+    "entity_texture_features": "*",
+    "entity_model_features": "*"
+  }
 }
