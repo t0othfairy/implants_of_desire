@@ -1,116 +1,68 @@
 package com.toothfairy.implantsofdesire;
 
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 
-/** Server side of the active implants: camouflage and calls. */
+/** Server side of the radial menu and the camouflage. */
 public final class Social {
 	public static final int TOGGLE_CAMO = 0;
-	public static final int CALL = 1;
-	public static final int ACCEPT = 2;
-	public static final int HANG_UP = 3;
+	public static final int ARCHON = 1;
+	/** Mobs notice a camouflaged player only this close. */
+	private static final double NOTICE_DISTANCE = 3.0;
 
 	static final Set<UUID> CAMO = new HashSet<>();
-	private static final Map<UUID, Long> EYES = new HashMap<>();
 
 	static Network.Social packet(ServerPlayer player) {
-		Calls.Call call = Calls.get(player.getUUID());
-		ServerPlayer other = call == null ? null : player.server.getPlayerList().getPlayer(call.other(player.getUUID()));
-		return new Network.Social(player.getUUID(), CAMO.contains(player.getUUID()), Calls.state(player.getUUID()),
-				EYES.getOrDefault(player.getUUID(), 0L), other == null ? "" : other.getGameProfile().getName());
+		return new Network.Social(player.getUUID(), CAMO.contains(player.getUUID()));
 	}
 
 	static void sync(ServerPlayer player) {
 		ImplantLogic.broadcast(player, packet(player));
 	}
 
-	static void eyes(ServerPlayer player, long mask) {
-		EYES.put(player.getUUID(), mask);
-		sync(player);
-	}
-
-	private static void tell(ServerPlayer player, String key) {
-		player.displayClientMessage(Component.translatable("message.implants_of_desire." + key), true);
-	}
-
-	private static boolean has(ServerPlayer player, String implant) {
-		return ImplantLogic.get(player).slots().contains(implant);
+	/** True if this attacker has no way of seeing the target yet. */
+	public static boolean unnoticed(LivingEntity attacker, LivingEntity target) {
+		return attacker instanceof Mob mob && target instanceof ServerPlayer player && CAMO.contains(player.getUUID())
+				&& mob.getTarget() != target && mob.distanceTo(target) > NOTICE_DISTANCE;
 	}
 
 	static void action(ServerPlayer player, Network.Use request) {
 		if (player.isSpectator() || !player.isAlive()) {
 			return;
 		}
-		Calls.Call call = Calls.get(player.getUUID());
-		switch (request.action()) {
-			case TOGGLE_CAMO -> {
-				if (CAMO.contains(player.getUUID())) {
-					camoOff(player);
-				} else if (has(player, ImplantLogic.CAMO)) {
-					ImplantData data = ImplantLogic.get(player);
-					if (data.heat() + 3.0F >= Stats.maxHeat(data.slots())) {
-						tell(player, "overheat");
-						return;
-					}
-					CAMO.add(player.getUUID());
-					camoSound(player);
-					sync(player);
-				}
+		if (request.action() == ARCHON) {
+			if (!Archon.activate(player)) {
+				player.displayClientMessage(Component.translatable("message.implants_of_desire.archon_overheat"), true);
 			}
-			case CALL -> {
-				ServerPlayer target = player.server.getPlayerList().getPlayer(request.target());
-				if (!has(player, ImplantLogic.EYES)) {
-					tell(player, "no_eyes");
-				} else if (target == null || target == player || !has(target, ImplantLogic.EYES)) {
-					tell(player, "target_no_eyes");
-				} else if (call != null || Calls.get(target.getUUID()) != null) {
-					tell(player, "busy");
-				} else {
-					Calls.start(player.getUUID(), target.getUUID());
-					sync(player);
-					sync(target);
-					if (!FabricLoader.getInstance().isModLoaded("voicechat")
-							&& !FabricLoader.getInstance().isModLoaded("plasmovoice")) {
-						tell(player, "no_voice");
-					}
-				}
+		} else if (request.action() == TOGGLE_CAMO) {
+			if (CAMO.contains(player.getUUID())) {
+				camoOff(player);
+				return;
 			}
-			case ACCEPT -> {
-				if (call != null && !call.active && call.callee.equals(player.getUUID())) {
-					call.active = true;
-					sync(player);
-					ServerPlayer caller = player.server.getPlayerList().getPlayer(call.caller);
-					if (caller != null) {
-						sync(caller);
-					}
-				}
+			ImplantData data = ImplantLogic.get(player);
+			if (!data.slots().contains(ImplantLogic.CAMO)) {
+				return;
 			}
-			case HANG_UP -> {
-				if (call != null) {
-					end(player.server, call);
-				}
+			if (data.heat() + 3.0F >= Stats.maxHeat(data.slots())) {
+				player.displayClientMessage(Component.translatable("message.implants_of_desire.overheat"), true);
+				return;
 			}
-			default -> {
+			CAMO.add(player.getUUID());
+			// Mobs that are not close lose track of the player.
+			for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64.0),
+					mob -> mob.getTarget() == player && mob.distanceTo(player) > NOTICE_DISTANCE)) {
+				mob.setTarget(null);
+				mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
 			}
-		}
-	}
-
-	private static void end(MinecraftServer server, Calls.Call call) {
-		Calls.end(call);
-		for (UUID id : new UUID[] {call.caller, call.callee}) {
-			ServerPlayer player = server.getPlayerList().getPlayer(id);
-			if (player != null) {
-				sync(player);
-				tell(player, "ended");
-			}
+			camoSound(player);
+			sync(player);
 		}
 	}
 
@@ -125,22 +77,5 @@ public final class Social {
 			camoSound(player);
 			sync(player);
 		}
-	}
-
-	static void tick(MinecraftServer server) {
-		for (Calls.Call call : Calls.all()) {
-			ServerPlayer caller = server.getPlayerList().getPlayer(call.caller);
-			ServerPlayer callee = server.getPlayerList().getPlayer(call.callee);
-			if (caller == null || callee == null || !caller.isAlive() || !callee.isAlive()
-					|| !has(caller, ImplantLogic.EYES) || !has(callee, ImplantLogic.EYES)
-					|| !call.active && --call.ringTicks <= 0) {
-				end(server, call);
-			}
-		}
-	}
-
-	static void forget(UUID player) {
-		CAMO.remove(player);
-		EYES.remove(player);
 	}
 }

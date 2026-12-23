@@ -5,7 +5,11 @@
   "client": [
     "AbstractClientPlayerMixin",
     "PlayerRendererMixin",
-    "EntityRenderDispatcherMixin"
+    "EntityRenderDispatcherMixin",
+    "InventoryScreenMixin",
+    "ClientLevelMixin",
+    "LevelRendererMixin",
+    "EntityTurnMixin"
   ],
   "injectors": {
     "defaultRequire": 1

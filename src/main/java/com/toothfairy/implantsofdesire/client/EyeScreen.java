@@ -1,7 +1,5 @@
 package com.toothfairy.implantsofdesire.client;
 
-import com.toothfairy.implantsofdesire.Network;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -90,9 +88,6 @@ public class EyeScreen extends Screen {
 	@Override
 	public void onClose() {
 		EyeConfig.save(mask);
-		if (minecraft.getConnection() != null) {
-			ClientPlayNetworking.send(new Network.Eyes(mask));
-		}
 		minecraft.setScreen(parent);
 	}
 

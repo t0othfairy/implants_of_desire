@@ -1,8 +1,6 @@
 package com.toothfairy.implantsofdesire;
 
 import java.util.Map;
-import com.toothfairy.implantsofdesire.voice.PlasmoVoiceBridge;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.sounds.SoundEvent;
 import net.fabricmc.api.ModInitializer;
 import java.util.function.Consumer;
@@ -41,10 +39,16 @@ public class ImplantsOfDesire implements ModInitializer {
 	public static final ImplantItem EYES =
 			new ImplantItem(ImplantLogic.EYES, 1, PartType.FACE, 3);
 
+
+
+	public static final ImplantItem ARCHON =
+			new ImplantItem(ImplantLogic.ARCHON, 6, PartType.NERVOUS_SYSTEM, 35);
+
 	public static final Map<String, ImplantItem> IMPLANTS = Map.of(
 			SIXTH_SENSE.implantId, SIXTH_SENSE, RADIATOR.implantId, RADIATOR,
-			CAMO.implantId, CAMO, EYES.implantId, EYES);
+			CAMO.implantId, CAMO, EYES.implantId, EYES, ARCHON.implantId, ARCHON);
 
+	public static final SoundEvent ARCHON_SOUND = SoundEvent.createVariableRangeEvent(id("archon"));
 	public static final SoundEvent DODGE_SOUND = SoundEvent.createVariableRangeEvent(id("dodge"));
 	public static final SoundEvent CAMO_SOUND = SoundEvent.createVariableRangeEvent(id("camo"));
 
@@ -75,13 +79,12 @@ public class ImplantsOfDesire implements ModInitializer {
 			output.accept(RADIATOR);
 			output.accept(CAMO);
 			output.accept(EYES);
+			output.accept(ARCHON);
 		});
 		tab("blocks", item, output -> output.accept(item));
 		Registry.register(BuiltInRegistries.SOUND_EVENT, id("dodge"), DODGE_SOUND);
 		Registry.register(BuiltInRegistries.SOUND_EVENT, id("camo"), CAMO_SOUND);
+		Registry.register(BuiltInRegistries.SOUND_EVENT, id("archon"), ARCHON_SOUND);
 		ImplantLogic.register();
-		if (FabricLoader.getInstance().isModLoaded("plasmovoice")) {
-			PlasmoVoiceBridge.load();
-		}
 	}
 }

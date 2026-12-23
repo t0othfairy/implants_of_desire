@@ -7,6 +7,7 @@ import net.fabricmc.api.ClientModInitializer;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.KeyMapping;
 import org.lwjgl.glfw.GLFW;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -42,15 +43,19 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 			}
 		});
 		CamoRenderer.register();
+		ClientPlayNetworking.registerGlobalReceiver(Network.Archon.TYPE, (payload, context) -> ClientState.archon(payload));
+		WorldRenderEvents.AFTER_ENTITIES.register(ArchonTrail::render);
 		ClientPlayNetworking.registerGlobalReceiver(Network.Social.TYPE, (payload, context) -> ClientState.social(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Network.Disrupt.TYPE, (payload, context) -> ClientState.disrupt(payload.player()));
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> sender.sendPacket(new Network.Eyes(EyeConfig.load())));
 		BlockRenderLayerMap.INSTANCE.putBlock(ImplantsOfDesire.IMPLANT_CHAIR, RenderType.cutout());
 		ImplantChairBlock.openScreen = pos -> Minecraft.getInstance().setScreen(new ImplantScreen(pos));
 
 		ClientPlayNetworking.registerGlobalReceiver(Network.State.TYPE, (payload, context) -> ClientState.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Network.Dodge.TYPE, (payload, context) -> ClientState.dodge(payload.player()));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientState.clear());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			ClientState.clear();
+			ArchonTrail.clear();
+		});
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof PauseScreen) {
 				Screens.getButtons(screen).add(Button.builder(

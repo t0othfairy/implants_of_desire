@@ -37,6 +37,7 @@ public final class ImplantLogic {
 	public static final String RADIATOR = "radiator_plate";
 	public static final String CAMO = "optical_camo";
 	public static final String EYES = "cyber_eyes";
+	public static final String ARCHON = "archon_accelerator";
 	private static final float DODGE_HEAT = 4.0F;
 	private static final float DODGE_CHANCE = 0.85F;
 	private static final float PSYCHOSIS_FAIL_CHANCE = 0.05F;
@@ -58,13 +59,14 @@ public final class ImplantLogic {
 		PayloadTypeRegistry.playS2C().register(Network.Social.TYPE, Network.Social.CODEC);
 		PayloadTypeRegistry.playS2C().register(Network.Disrupt.TYPE, Network.Disrupt.CODEC);
 		PayloadTypeRegistry.playC2S().register(Network.Use.TYPE, Network.Use.CODEC);
-		PayloadTypeRegistry.playC2S().register(Network.Eyes.TYPE, Network.Eyes.CODEC);
+		PayloadTypeRegistry.playS2C().register(Network.Archon.TYPE, Network.Archon.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Network.Use.TYPE,
 				(payload, context) -> Social.action(context.player(), payload));
-		ServerPlayNetworking.registerGlobalReceiver(Network.Eyes.TYPE,
-				(payload, context) -> Social.eyes(context.player(), payload.mask()));
-		ServerTickEvents.END_SERVER_TICK.register(Social::tick);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Social.forget(handler.player.getUUID()));
+		ServerTickEvents.END_SERVER_TICK.register(Archon::tick);
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			Social.CAMO.remove(handler.player.getUUID());
+			Archon.stop(server, handler.player.getUUID());
+		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
 			if (entity instanceof ServerPlayer player && taken > 0 && Social.CAMO.contains(player.getUUID())) {
 				broadcast(player, new Network.Disrupt(player.getUUID()));
@@ -101,7 +103,8 @@ public final class ImplantLogic {
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(ImplantLogic::cool));
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
-				!(entity instanceof ServerPlayer player && amount > 0 && tryDodge(player, source)));
+				!(entity instanceof ServerPlayer player && amount > 0
+						&& (tryDodge(player, source) || emergency(player, source, amount))));
 	}
 
 	/** /implants humanity <0..100|reset> for testing, operators only. */
@@ -205,6 +208,16 @@ public final class ImplantLogic {
 		if ((int) Math.ceil(heat) != (int) Math.ceil(current.heat())) {
 			broadcast(player, state(player));
 		}
+	}
+
+	/** A heavy blow from a creature starts the accelerator and does no damage. */
+	private static boolean emergency(ServerPlayer player, DamageSource source, float amount) {
+		if (amount <= 6.0F || source.getEntity() == null && source.getDirectEntity() == null
+				|| player.isInvulnerableTo(source) || player.getAbilities().invulnerable || !Archon.activate(player)) {
+			return false;
+		}
+		player.invulnerableTime = 20;
+		return true;
 	}
 
 	private static boolean isRanged(DamageSource source) {

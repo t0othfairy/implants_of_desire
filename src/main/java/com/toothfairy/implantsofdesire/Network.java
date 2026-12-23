@@ -36,18 +36,29 @@ public final class Network {
 		}
 	}
 
-	public record Social(UUID player, boolean camo, int call, long eyes, String other) implements CustomPacketPayload {
+	public record Social(UUID player, boolean camo) implements CustomPacketPayload {
 		public static final Type<Social> TYPE = new Type<>(ImplantsOfDesire.id("social"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Social> CODEC = StreamCodec.composite(
 				UUIDUtil.STREAM_CODEC, Social::player,
 				ByteBufCodecs.BOOL, Social::camo,
-				ByteBufCodecs.VAR_INT, Social::call,
-				ByteBufCodecs.VAR_LONG, Social::eyes,
-				ByteBufCodecs.STRING_UTF8, Social::other,
 				Social::new);
 
 		@Override
 		public Type<Social> type() {
+			return TYPE;
+		}
+	}
+
+	/** ticks 0 means the effect has ended. */
+	public record Archon(UUID player, int ticks) implements CustomPacketPayload {
+		public static final Type<Archon> TYPE = new Type<>(ImplantsOfDesire.id("archon"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Archon> CODEC = StreamCodec.composite(
+				UUIDUtil.STREAM_CODEC, Archon::player,
+				ByteBufCodecs.VAR_INT, Archon::ticks,
+				Archon::new);
+
+		@Override
+		public Type<Archon> type() {
 			return TYPE;
 		}
 	}
@@ -63,26 +74,13 @@ public final class Network {
 		}
 	}
 
-	public record Use(int action, UUID target) implements CustomPacketPayload {
+	public record Use(int action) implements CustomPacketPayload {
 		public static final Type<Use> TYPE = new Type<>(ImplantsOfDesire.id("use"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, Use> CODEC = StreamCodec.composite(
-				ByteBufCodecs.VAR_INT, Use::action,
-				UUIDUtil.STREAM_CODEC, Use::target,
-				Use::new);
+		public static final StreamCodec<RegistryFriendlyByteBuf, Use> CODEC =
+				StreamCodec.composite(ByteBufCodecs.VAR_INT, Use::action, Use::new);
 
 		@Override
 		public Type<Use> type() {
-			return TYPE;
-		}
-	}
-
-	public record Eyes(long mask) implements CustomPacketPayload {
-		public static final Type<Eyes> TYPE = new Type<>(ImplantsOfDesire.id("eyes"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, Eyes> CODEC =
-				StreamCodec.composite(ByteBufCodecs.VAR_LONG, Eyes::mask, Eyes::new);
-
-		@Override
-		public Type<Eyes> type() {
 			return TYPE;
 		}
 	}

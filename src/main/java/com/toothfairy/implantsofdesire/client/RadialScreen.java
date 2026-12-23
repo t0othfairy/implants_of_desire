@@ -25,7 +25,7 @@ public class RadialScreen extends Screen {
 
 	static List<ImplantItem> installed(UUID player) {
 		List<String> slots = ClientState.slots(player);
-		return Stream.of(ImplantsOfDesire.CAMO, ImplantsOfDesire.EYES)
+		return Stream.of(ImplantsOfDesire.CAMO, ImplantsOfDesire.ARCHON)
 				.filter(implant -> slots.contains(implant.implantId)).toList();
 	}
 
@@ -90,12 +90,9 @@ public class RadialScreen extends Screen {
 		if (index < 0) {
 			return;
 		}
-		if (items.get(index) == ImplantsOfDesire.CAMO) {
-			ClientPlayNetworking.send(new Network.Use(Social.TOGGLE_CAMO, minecraft.player.getUUID()));
-			onClose();
-		} else {
-			minecraft.setScreen(new ContactsScreen());
-		}
+		int action = items.get(index) == ImplantsOfDesire.CAMO ? Social.TOGGLE_CAMO : Social.ARCHON;
+		ClientPlayNetworking.send(new Network.Use(action));
+		onClose();
 	}
 
 	@Override

@@ -8,5 +8,10 @@
     "sounds": [
       "implants_of_desire:camo"
     ]
+  },
+  "archon": {
+    "sounds": [
+      "implants_of_desire:archon"
+    ]
   }
 }

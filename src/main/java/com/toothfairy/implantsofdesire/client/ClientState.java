@@ -1,6 +1,11 @@
 package com.toothfairy.implantsofdesire.client;
 
+import com.toothfairy.implantsofdesire.Archon;
 import com.toothfairy.implantsofdesire.Network;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,7 +69,43 @@ public final class ClientState {
 		return hit == null ? 0.0F : Math.max(0.0F, 1.0F - (Util.getMillis() - hit) / 900.0F);
 	}
 
+	/** Game time at which each user's time slowing ends. */
+	private static final Map<UUID, Long> ARCHONS = new HashMap<>();
+
+	static void archon(Network.Archon packet) {
+		ClientLevel level = Minecraft.getInstance().level;
+		if (packet.ticks() > 0 && level != null) {
+			ARCHONS.put(packet.player(), level.getGameTime() + packet.ticks());
+		} else {
+			ARCHONS.remove(packet.player());
+		}
+	}
+
+	public static boolean accelerating(UUID player) {
+		Long end = ARCHONS.get(player);
+		ClientLevel level = Minecraft.getInstance().level;
+		return end != null && level != null && level.getGameTime() < end + 20;
+	}
+
+	/** True if this entity lives in slowed time. */
+	public static boolean slowed(Entity entity) {
+		if (ARCHONS.isEmpty()) {
+			return false;
+		}
+		boolean near = false;
+		for (Player user : entity.level().players()) {
+			if (accelerating(user.getUUID())) {
+				if (user.getRootVehicle() == entity.getRootVehicle()) {
+					return false;
+				}
+				near |= user.distanceToSqr(entity) <= Archon.RADIUS * Archon.RADIUS;
+			}
+		}
+		return near;
+	}
+
 	static void clear() {
+		ARCHONS.clear();
 		SOCIAL.clear();
 		CAMO_CHANGED.clear();
 		DISRUPTED.clear();

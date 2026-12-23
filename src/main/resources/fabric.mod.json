@@ -15,9 +15,6 @@
     ],
     "client": [
       "com.toothfairy.implantsofdesire.client.ImplantsOfDesireClient"
-    ],
-    "voicechat": [
-      "com.toothfairy.implantsofdesire.voice.SimpleVoiceBridge"
     ]
   },
   "depends": {
@@ -35,8 +32,6 @@
   ],
   "suggests": {
     "entity_texture_features": "*",
-    "entity_model_features": "*",
-    "voicechat": "*",
-    "plasmovoice": "*"
+    "entity_model_features": "*"
   }
 }

@@ -7,13 +7,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.sounds.SoundEvents;
-import com.toothfairy.implantsofdesire.Network;
 
 final class ImplantHud {
 	private static int shownHeat;
 	private static long changedAt;
-	private static long ringAt;
 
 	static void render(GuiGraphics graphics, DeltaTracker delta) {
 		Minecraft client = Minecraft.getInstance();
@@ -29,20 +26,16 @@ final class ImplantHud {
 			renderDodge(graphics, width, height, dodge);
 		}
 
-		Network.Social social = ClientState.social(client.player.getUUID());
-		if (social != null && social.call() != 0) {
-			String[] names = {"incoming", "outgoing", "active"};
-			int[] colors = {0xFFFF9B37, 0xFFF2FF00, 0xFF35D1C5};
-			int call = Math.floorMod(social.call() - 1, 3);
-			Component text = Component.translatable("hud.implants_of_desire." + names[call], social.other());
-			if (call == 0) {
-				text = text.copy().append(" [").append(ImplantsOfDesireClient.radialKey.getTranslatedKeyMessage()).append("]");
-				if (Util.getMillis() - ringAt > 2000) {
-					ringAt = Util.getMillis();
-					client.player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 0.7F, 1.4F);
-				}
+		// A thin frame while time is slowed: red for the user, cold for those caught in it.
+		boolean fast = ClientState.accelerating(client.player.getUUID());
+		if (fast || ClientState.slowed(client.player)) {
+			for (int i = 0; i < 10; i++) {
+				int color = (90 - i * 9) << 24 | (fast ? 0xC00820 : 0x3050A0);
+				graphics.fill(i * 3, i * 3, width - i * 3, i * 3 + 3, color);
+				graphics.fill(i * 3, height - i * 3 - 3, width - i * 3, height - i * 3, color);
+				graphics.fill(i * 3, i * 3 + 3, i * 3 + 3, height - i * 3 - 3, color);
+				graphics.fill(width - i * 3 - 3, i * 3 + 3, width - i * 3, height - i * 3 - 3, color);
 			}
-			graphics.drawCenteredString(client.font, text, width / 2, 12, colors[call]);
 		}
 		if (ClientState.camo(client.player.getUUID())) {
 			graphics.drawString(client.font, Component.translatable("hud.implants_of_desire.camo"), 6, height - 12, 0xFF8FE8E0);

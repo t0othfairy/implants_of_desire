@@ -10,28 +10,29 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.math.Axis;
 import com.toothfairy.implantsofdesire.ImplantsOfDesire;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import org.lwjgl.opengl.GL11;
 
-/** Draws camouflaged players as a distortion of the picture behind them. */
+/**
+ * Draws a camouflaged player as a distortion of the picture behind them. It happens at the moment the game
+ * draws the player, into whatever picture is being made, so that camera mods see it too.
+ */
 public final class CamoRenderer {
-	/** True while the world is drawn, so that menus still show the player. */
-	public static boolean renderingWorld;
+	/** True while a menu draws the player, which then looks as usual. */
+	public static boolean inMenu;
 
 	private static ShaderInstance shader;
 	private static RenderTarget copy;
@@ -41,67 +42,18 @@ public final class CamoRenderer {
 	static void register() {
 		CoreShaderRegistrationCallback.EVENT.register(context -> context.register(ImplantsOfDesire.id("camo"),
 				DefaultVertexFormat.NEW_ENTITY, program -> shader = program));
-		WorldRenderEvents.START.register(context -> renderingWorld = true);
-		WorldRenderEvents.END.register(context -> renderingWorld = false);
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(CamoRenderer::render);
 	}
 
-	private static void render(WorldRenderContext context) {
-		Minecraft client = Minecraft.getInstance();
-		if (shader == null || client.level == null) {
+	public static void draw(AbstractClientPlayer player, double x, double y, double z, float partial,
+			PoseStack pose, MultiBufferSource buffers) {
+		if (shader == null || player.isInvisible() || player.isSpectator() || Shaderpacks.shadowPass()) {
 			return;
 		}
-		boolean copied = false;
-		for (AbstractClientPlayer player : client.level.players()) {
-			if (!ClientState.hidden(player.getUUID()) || player.isInvisible() || player.isSpectator()
-					|| player == client.getCameraEntity() && !context.camera().isDetached()) {
-				continue;
-			}
-			if (!copied) {
-				copyScreen(client.getMainRenderTarget());
-				copied = true;
-			}
-			draw(context, player, (PlayerRenderer) client.getEntityRenderDispatcher().getRenderer(player));
+		PlayerRenderer renderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
+		ModelCapture model = ModelCapture.of(renderer, player, partial, pose, x, y, z);
+		if (model.isEmpty()) {
+			return;
 		}
-	}
-
-	private static void copyScreen(RenderTarget main) {
-		if (copy == null || copy.width != main.width || copy.height != main.height) {
-			if (copy != null) {
-				copy.destroyBuffers();
-			}
-			copy = new TextureTarget(main.width, main.height, false, Minecraft.ON_OSX);
-		}
-		GlStateManager._glBindFramebuffer(36008, main.frameBufferId);
-		GlStateManager._glBindFramebuffer(36009, copy.frameBufferId);
-		GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, 16384, 9728);
-		main.bindWrite(false);
-	}
-
-	private static void draw(WorldRenderContext context, AbstractClientPlayer player, PlayerRenderer renderer) {
-		float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
-		Vec3 camera = context.camera().getPosition();
-		Vec3 position = player.getPosition(partial);
-		float bodyYaw = Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot);
-		float headYaw = Mth.rotLerp(partial, player.yHeadRotO, player.yHeadRot) - bodyYaw;
-
-		PlayerModel<AbstractClientPlayer> model = renderer.getModel();
-		model.setAllVisible(true);
-		model.young = false;
-		model.crouching = player.isCrouching();
-		model.riding = player.isPassenger();
-		model.attackTime = player.getAttackAnim(partial);
-		float swing = player.walkAnimation.position(partial);
-		float amount = Math.min(1.0F, player.walkAnimation.speed(partial));
-		model.prepareMobModel(player, swing, amount, partial);
-		model.setupAnim(player, swing, amount, player.tickCount + partial, headYaw, player.getViewXRot(partial));
-
-		PoseStack pose = new PoseStack();
-		pose.translate(position.x - camera.x, position.y - camera.y - (player.isCrouching() ? 0.125 : 0.0), position.z - camera.z);
-		pose.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-		pose.scale(-0.9375F, -0.9375F, 0.9375F);
-		pose.translate(0.0F, -1.501F, 0.0F);
-
 		// Calm: barely visible. Moving: stronger. Sharp movement: the outline shows for a moment.
 		double speed = new Vec3(player.getX() - player.xo, player.getY() - player.yo, player.getZ() - player.zo).length();
 		float motion = (float) Math.min(1.0, speed * 3.0);
@@ -114,8 +66,29 @@ public final class CamoRenderer {
 		float solid = ClientState.camo(player.getUUID()) ? 1.0F - fade : fade;
 		float damage = ClientState.damage(player.getUUID());
 
+		if (Shaderpacks.inUse()) {
+			// Shader packs replace custom shaders, so draw a faint rippling ghost they understand.
+			int alpha = Math.max(30, (int) (255 * Math.max(solid, 0.12F + 0.1F * motion + 0.2F * sharp + 0.4F * damage)));
+			int tint = damage > 0 ? 0xFF8080 : solid > 0.5F ? 0xFFFFFF : 0xC0E8F0;
+			model.draw(buffers.getBuffer(RenderType.entityTranslucent(player.getSkin().texture())), 0, 0, 0,
+					Math.min(255, alpha) << 24 | tint, 0.012F + 0.02F * motion, now / 130.0F);
+			return;
+		}
+
+		// Everything drawn so far has to be on screen before we copy it.
+		if (buffers instanceof MultiBufferSource.BufferSource source) {
+			source.endBatch();
+		}
+		int target = GL11.glGetInteger(0x8CA6); // the framebuffer being drawn into
+		int[] view = new int[4];
+		GL11.glGetIntegerv(GL11.GL_VIEWPORT, view);
+		if (view[2] <= 0 || view[3] <= 0) {
+			return;
+		}
+		copyScreen(target, view[2], view[3]);
+
 		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
-		model.renderToBuffer(pose, builder, 15728880, OverlayTexture.NO_OVERLAY, -1);
+		model.draw(builder, 0, 0, 0, -1, 0, 0);
 
 		shader.safeGetUniform("Strength").set(0.008F + 0.022F * motion);
 		shader.safeGetUniform("Motion").set(motion);
@@ -131,5 +104,19 @@ public final class CamoRenderer {
 		RenderSystem.disableCull();
 		BufferUploader.drawWithShader(builder.buildOrThrow());
 		RenderSystem.enableCull();
+	}
+
+	private static void copyScreen(int target, int width, int height) {
+		if (copy == null || copy.width != width || copy.height != height) {
+			if (copy != null) {
+				copy.destroyBuffers();
+			}
+			copy = new TextureTarget(width, height, false, Minecraft.ON_OSX);
+		}
+		GlStateManager._glBindFramebuffer(36008, target);
+		GlStateManager._glBindFramebuffer(36009, copy.frameBufferId);
+		GlStateManager._glBlitFrameBuffer(0, 0, width, height, 0, 0, width, height, 16384, 9728);
+		GlStateManager._glBindFramebuffer(36160, target);
+		RenderSystem.viewport(0, 0, width, height);
 	}
 }

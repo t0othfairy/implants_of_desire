@@ -3,7 +3,10 @@
   "package": "com.toothfairy.implantsofdesire.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ProjectileMixin"
+    "ProjectileMixin",
+    "ServerLevelMixin",
+    "MobMixin",
+    "TargetingConditionsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

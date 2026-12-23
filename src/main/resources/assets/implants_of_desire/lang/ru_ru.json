@@ -37,7 +37,7 @@
   "screen.implants_of_desire.done": "Готово",
   "item.implants_of_desire.cyber_eyes": "Киберглаза",
   "item.implants_of_desire.optical_camo": "Оптическая маскировка",
-  "tooltip.implants_of_desire.cyber_eyes": "Позволяют звонить другим игрокам с киберглазами",
+  "tooltip.implants_of_desire.cyber_eyes": "Основа для будущих интерфейсов и механик",
   "tooltip.implants_of_desire.optical_camo": "Искажает свет вокруг тела. Нагрев 3/с",
   "key.implants_of_desire.radial": "Меню активных имплантов",
   "key.categories.implants_of_desire": "Implants of Desire",
@@ -55,5 +55,8 @@
   "hud.implants_of_desire.incoming": "Входящий звонок: %s",
   "hud.implants_of_desire.outgoing": "Вызов: %s",
   "hud.implants_of_desire.active": "Разговор: %s",
-  "hud.implants_of_desire.camo": "Маскировка активна"
+  "hud.implants_of_desire.camo": "Маскировка активна",
+  "item.implants_of_desire.archon_accelerator": "Синаптический ускоритель «Архонт»",
+  "tooltip.implants_of_desire.archon_accelerator": "Замедляет время вокруг на 4 с. Нагрев +60. Срабатывает сам при уроне больше 6",
+  "message.implants_of_desire.archon_overheat": "Перегрев: ускоритель недоступен"
 }

@@ -37,7 +37,7 @@
   "screen.implants_of_desire.done": "Done",
   "item.implants_of_desire.cyber_eyes": "Cyber Eyes",
   "item.implants_of_desire.optical_camo": "Optical Camouflage",
-  "tooltip.implants_of_desire.cyber_eyes": "Lets you call players who have cyber eyes",
+  "tooltip.implants_of_desire.cyber_eyes": "A base for future interfaces and mechanics",
   "tooltip.implants_of_desire.optical_camo": "Bends light around the body. Heat 3/s",
   "key.implants_of_desire.radial": "Active implant menu",
   "key.categories.implants_of_desire": "Implants of Desire",
@@ -55,5 +55,8 @@
   "hud.implants_of_desire.incoming": "Incoming call: %s",
   "hud.implants_of_desire.outgoing": "Calling: %s",
   "hud.implants_of_desire.active": "In call: %s",
-  "hud.implants_of_desire.camo": "Camouflage active"
+  "hud.implants_of_desire.camo": "Camouflage active",
+  "item.implants_of_desire.archon_accelerator": "Archon Synaptic Accelerator",
+  "tooltip.implants_of_desire.archon_accelerator": "Slows time around you for 4 s. Heat +60. Triggers itself on damage above 6",
+  "message.implants_of_desire.archon_overheat": "Overheat: accelerator unavailable"
 }
