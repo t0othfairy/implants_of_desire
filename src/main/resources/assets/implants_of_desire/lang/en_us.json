@@ -12,5 +12,12 @@
   "part.implants_of_desire.nervous_system": "Nervous system",
   "part.implants_of_desire.circulatory_system": "Circulatory system",
   "part.implants_of_desire.skin": "Skin",
-  "part.implants_of_desire.legs": "Legs"
+  "part.implants_of_desire.legs": "Legs",
+  "item.implants_of_desire.sixth_sense_stimulator": "Sixth Sense Stimulator",
+  "tooltip.implants_of_desire.level": "Level %s",
+  "tooltip.implants_of_desire.slot": "Slot: %s",
+  "tooltip.implants_of_desire.sixth_sense_stimulator": "70% chance to dodge ranged damage. Heat +8",
+  "hud.implants_of_desire.heat": "Heat",
+  "screen.implants_of_desire.no_implants": "No suitable implants in inventory",
+  "screen.implants_of_desire.remove": "Click to remove"
 }

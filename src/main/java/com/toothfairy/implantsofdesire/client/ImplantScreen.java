@@ -1,6 +1,15 @@
 package com.toothfairy.implantsofdesire.client;
 
+import com.toothfairy.implantsofdesire.ImplantItem;
 import com.toothfairy.implantsofdesire.ImplantsOfDesire;
+import com.toothfairy.implantsofdesire.Network;
+import com.toothfairy.implantsofdesire.PartType;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,8 +35,18 @@ public class ImplantScreen extends Screen {
 	private float focusY = 0.95F;
 	private long lastFrame = Util.getMillis();
 
-	public ImplantScreen() {
+	private final BlockPos chair;
+	/** Slot whose implant list is open, or -1. */
+	private int picking = -1;
+	private int pickerX;
+	private int pickerY;
+
+	private static final int ROW_HEIGHT = 20;
+	private static final int PICKER_WIDTH = 190;
+
+	public ImplantScreen(BlockPos chair) {
 		super(Component.translatable("screen.implants_of_desire.title"));
+		this.chair = chair;
 	}
 
 	@Override
@@ -76,7 +95,23 @@ public class ImplantScreen extends Screen {
 				outline(graphics, x, y, BodyPart.SLOT_SIZE, BodyPart.SLOT_SIZE, 0xFFFF8090);
 				if (over) {
 					graphics.fill(x, y, x + BodyPart.SLOT_SIZE, y + BodyPart.SLOT_SIZE, 0x50FF4060);
-					tooltip = Component.translatable("screen.implants_of_desire.empty_slot");
+					ImplantItem installed = installed(part, i / 2);
+					tooltip = installed == null
+							? Component.translatable("screen.implants_of_desire.empty_slot")
+							: installed.getName(new ItemStack(installed)).copy().append(" · ")
+									.append(Component.translatable("screen.implants_of_desire.remove"));
+				}
+			}
+		}
+		for (BodyPart part : BodyPart.values()) {
+			for (int i = 0; i < part.slots.length; i += 2) {
+				ImplantItem installed = installed(part, i / 2);
+				if (installed != null) {
+					graphics.pose().pushPose();
+					graphics.pose().translate(part.slots[i] + 6, part.slots[i + 1] + 6, 0);
+					graphics.pose().scale(49 / 16.0F, 49 / 16.0F, 1);
+					graphics.renderItem(new ItemStack(installed), 0, 0);
+					graphics.pose().popPose();
 				}
 			}
 		}
@@ -88,9 +123,60 @@ public class ImplantScreen extends Screen {
 				? Component.translatable("screen.implants_of_desire.open")
 				: Component.translatable(selected.key());
 		graphics.drawCenteredString(font, caption, screenX(836), screenY(830) - font.lineHeight, 0xFFFF4055);
-		if (tooltip != null) {
+		if (picking >= 0) {
+			renderPicker(graphics, mouseX, mouseY);
+		} else if (tooltip != null) {
 			graphics.renderTooltip(font, tooltip, mouseX, mouseY);
 		}
+	}
+
+	private ImplantItem installed(BodyPart part, int index) {
+		if (minecraft.player == null) {
+			return null;
+		}
+		List<String> slots = ClientState.slots(minecraft.player.getUUID());
+		int slot = PartType.valueOf(part.name()).offset() + index;
+		return slot < slots.size() ? ImplantsOfDesire.IMPLANTS.get(slots.get(slot)) : null;
+	}
+
+	/** Inventory slots holding implants that fit the slot being filled. */
+	private List<Integer> candidates() {
+		List<Integer> found = new ArrayList<>();
+		Inventory inventory = minecraft.player.getInventory();
+		List<String> installed = ClientState.slots(minecraft.player.getUUID());
+		for (int i = 0; i < inventory.getContainerSize(); i++) {
+			if (inventory.getItem(i).getItem() instanceof ImplantItem implant && implant.part == PartType.ofSlot(picking)
+					&& !installed.contains(implant.implantId)) {
+				found.add(i);
+			}
+		}
+		return found;
+	}
+
+	private void renderPicker(GuiGraphics graphics, int mouseX, int mouseY) {
+		List<Integer> found = candidates();
+		int rows = Math.max(1, found.size());
+		graphics.pose().pushPose();
+		graphics.pose().translate(0, 0, 400);
+		graphics.fill(pickerX - 2, pickerY - 2, pickerX + PICKER_WIDTH + 2, pickerY + rows * ROW_HEIGHT + 2, 0xFFFF2038);
+		graphics.fill(pickerX, pickerY, pickerX + PICKER_WIDTH, pickerY + rows * ROW_HEIGHT, 0xFF12050A);
+		if (found.isEmpty()) {
+			graphics.drawString(font, font.plainSubstrByWidth(
+					Component.translatable("screen.implants_of_desire.no_implants").getString(), PICKER_WIDTH - 6),
+					pickerX + 3, pickerY + 6, 0xFFAAAAAA);
+		}
+		for (int row = 0; row < found.size(); row++) {
+			ItemStack stack = minecraft.player.getInventory().getItem(found.get(row));
+			int y = pickerY + row * ROW_HEIGHT;
+			if (mouseX >= pickerX && mouseX < pickerX + PICKER_WIDTH && mouseY >= y && mouseY < y + ROW_HEIGHT) {
+				graphics.fill(pickerX, y, pickerX + PICKER_WIDTH, y + ROW_HEIGHT, 0x50FF4060);
+			}
+			graphics.renderItem(stack, pickerX + 2, y + 2);
+			graphics.drawString(font, font.plainSubstrByWidth(stack.getHoverName().getString(), PICKER_WIDTH - 24),
+					pickerX + 22, y + 6, stack.getHoverName().getStyle().getColor() == null
+							? 0xFFFFFFFF : 0xFF000000 | stack.getHoverName().getStyle().getColor().getValue());
+		}
+		graphics.pose().popPose();
 	}
 
 	private void renderPlayer(GuiGraphics graphics) {
@@ -149,9 +235,35 @@ public class ImplantScreen extends Screen {
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		double px = (mouseX - left) / scale;
 		double py = (mouseY - top) / scale;
+		if (picking >= 0) {
+			List<Integer> found = candidates();
+			int row = Mth.floor((mouseY - pickerY) / ROW_HEIGHT);
+			if (button == 0 && mouseX >= pickerX && mouseX < pickerX + PICKER_WIDTH && row >= 0 && row < found.size()) {
+				ClientPlayNetworking.send(new Network.Install(chair, picking, found.get(row)));
+			}
+			picking = -1;
+			return true;
+		}
 		if (button == 1) {
 			selected = null;
 			return true;
+		}
+		if (selected != null) {
+			for (int i = 0; i < selected.slots.length; i += 2) {
+				int x = selected.slots[i];
+				int y = selected.slots[i + 1];
+				if (px >= x && px < x + BodyPart.SLOT_SIZE && py >= y && py < y + BodyPart.SLOT_SIZE) {
+					int slot = PartType.valueOf(selected.name()).offset() + i / 2;
+					if (installed(selected, i / 2) != null) {
+						ClientPlayNetworking.send(new Network.Install(chair, slot, -1));
+					} else {
+						picking = slot;
+						pickerX = Mth.clamp((int) mouseX, 4, Math.max(4, width - PICKER_WIDTH - 4));
+						pickerY = Mth.clamp((int) mouseY, 4, Math.max(4, height - 100));
+					}
+					return true;
+				}
+			}
 		}
 		for (BodyPart part : BodyPart.values()) {
 			if (part.contains(px, py)) {

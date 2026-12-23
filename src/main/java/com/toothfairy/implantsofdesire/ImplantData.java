@@ -1,0 +1,31 @@
+package com.toothfairy.implantsofdesire;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/** Everything saved for a player. Empty slots are empty strings. */
+public record ImplantData(List<String> slots, float heat, int coolDelay) {
+	public static final ImplantData EMPTY = new ImplantData(Collections.nCopies(PartType.TOTAL, ""), 0.0F, 0);
+
+	public static final Codec<ImplantData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			Codec.STRING.listOf().fieldOf("slots").forGetter(ImplantData::slots),
+			Codec.FLOAT.fieldOf("heat").forGetter(ImplantData::heat),
+			Codec.INT.fieldOf("cool_delay").forGetter(ImplantData::coolDelay)
+	).apply(instance, ImplantData::new));
+
+	public ImplantData withSlot(int slot, String implant) {
+		List<String> copy = new ArrayList<>(slots);
+		while (copy.size() < PartType.TOTAL) {
+			copy.add("");
+		}
+		copy.set(slot, implant);
+		return new ImplantData(List.copyOf(copy), heat, coolDelay);
+	}
+
+	public String slot(int slot) {
+		return slot < slots.size() ? slots.get(slot) : "";
+	}
+}

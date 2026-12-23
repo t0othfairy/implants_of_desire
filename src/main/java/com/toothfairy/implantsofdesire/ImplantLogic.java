@@ -1,0 +1,174 @@
+package com.toothfairy.implantsofdesire;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+
+/** Server side: installing implants, heat and implant effects. */
+public final class ImplantLogic {
+	public static final String SIXTH_SENSE = "sixth_sense_stimulator";
+	private static final float MAX_HEAT = 100.0F;
+	private static final float DODGE_HEAT = 8.0F;
+	private static final float DODGE_CHANCE = 0.7F;
+	private static final float COOLING_PER_TICK = 2.0F / 20.0F;
+
+	private static AttachmentType<ImplantData> data;
+	/** The last projectile rolled for each player, so that one arrow gets one roll. */
+	private static final Map<UUID, Roll> LAST_ROLL = new HashMap<>();
+
+	private record Roll(UUID projectile, boolean dodged) {
+	}
+
+	static void register() {
+		data = AttachmentRegistry.<ImplantData>builder()
+				.persistent(ImplantData.CODEC)
+				.copyOnDeath()
+				.buildAndRegister(ImplantsOfDesire.id("data"));
+
+		PayloadTypeRegistry.playS2C().register(Network.State.TYPE, Network.State.CODEC);
+		PayloadTypeRegistry.playS2C().register(Network.Dodge.TYPE, Network.Dodge.CODEC);
+		PayloadTypeRegistry.playC2S().register(Network.Install.TYPE, Network.Install.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(Network.Install.TYPE,
+				(payload, context) -> install(context.player(), payload));
+
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+				ServerPlayNetworking.send(handler.player, state(handler.player)));
+		EntityTrackingEvents.START_TRACKING.register((entity, watcher) -> {
+			if (entity instanceof ServerPlayer target) {
+				ServerPlayNetworking.send(watcher, state(target));
+			}
+		});
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> {
+			ImplantData current = get(player);
+			if (!alive) {
+				player.setAttached(data, new ImplantData(current.slots(), 0.0F, 0));
+			}
+			broadcast(player, state(player));
+		});
+		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(ImplantLogic::cool));
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+				!(entity instanceof ServerPlayer player && amount > 0 && tryDodge(player, source)));
+	}
+
+	private static ImplantData get(ServerPlayer player) {
+		return player.getAttachedOrElse(data, ImplantData.EMPTY);
+	}
+
+	private static Network.State state(ServerPlayer player) {
+		ImplantData current = get(player);
+		return new Network.State(player.getUUID(), current.slots(), current.heat());
+	}
+
+	private static void broadcast(ServerPlayer player, CustomPacketPayload payload) {
+		ServerPlayNetworking.send(player, payload);
+		for (ServerPlayer watcher : PlayerLookup.tracking(player)) {
+			if (watcher != player) {
+				ServerPlayNetworking.send(watcher, payload);
+			}
+		}
+	}
+
+	private static void install(ServerPlayer player, Network.Install request) {
+		int slot = request.slot();
+		if (slot < 0 || slot >= PartType.TOTAL
+				|| !player.level().getBlockState(request.chair()).is(ImplantsOfDesire.IMPLANT_CHAIR)
+				|| player.distanceToSqr(request.chair().getCenter()) > 64.0) {
+			return;
+		}
+		ImplantData current = get(player);
+		if (request.inventorySlot() < 0) {
+			ImplantItem item = ImplantsOfDesire.IMPLANTS.get(current.slot(slot));
+			if (item == null) {
+				return;
+			}
+			player.setAttached(data, current.withSlot(slot, ""));
+			player.getInventory().placeItemBackInInventory(new ItemStack(item));
+		} else {
+			if (request.inventorySlot() >= player.getInventory().getContainerSize() || !current.slot(slot).isEmpty()) {
+				return;
+			}
+			ItemStack stack = player.getInventory().getItem(request.inventorySlot());
+			if (!(stack.getItem() instanceof ImplantItem implant) || implant.part != PartType.ofSlot(slot)
+					|| current.slots().contains(implant.implantId)) {
+				return;
+			}
+			player.setAttached(data, current.withSlot(slot, implant.implantId));
+			stack.shrink(1);
+		}
+		player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
+		broadcast(player, state(player));
+	}
+
+	private static void cool(ServerPlayer player) {
+		ImplantData current = get(player);
+		if (current.heat() <= 0.0F) {
+			return;
+		}
+		if (current.coolDelay() > 0) {
+			player.setAttached(data, new ImplantData(current.slots(), current.heat(), current.coolDelay() - 1));
+			return;
+		}
+		float heat = Math.max(0.0F, current.heat() - COOLING_PER_TICK);
+		player.setAttached(data, new ImplantData(current.slots(), heat, 0));
+		if ((int) Math.ceil(heat) != (int) Math.ceil(current.heat())) {
+			broadcast(player, state(player));
+		}
+	}
+
+	private static boolean isRanged(DamageSource source) {
+		if (source.is(DamageTypeTags.IS_EXPLOSION)) {
+			return false;
+		}
+		Entity direct = source.getDirectEntity();
+		Entity attacker = source.getEntity();
+		return source.is(DamageTypeTags.IS_PROJECTILE) || source.is(DamageTypes.INDIRECT_MAGIC)
+				|| direct != null && attacker != null && direct != attacker;
+	}
+
+	private static boolean tryDodge(ServerPlayer player, DamageSource source) {
+		ImplantData current = get(player);
+		if (!current.slots().contains(SIXTH_SENSE) || !isRanged(source) || player.isInvulnerableTo(source)) {
+			return false;
+		}
+		Entity projectile = source.getDirectEntity();
+		Roll last = LAST_ROLL.get(player.getUUID());
+		if (projectile != null && last != null && last.projectile().equals(projectile.getUUID())) {
+			return last.dodged();
+		}
+		// Right after a hit the game ignores damage anyway, and an overheated system does not respond.
+		if (player.invulnerableTime > 10 || current.heat() + DODGE_HEAT > MAX_HEAT) {
+			return false;
+		}
+		boolean dodged = player.getRandom().nextFloat() < DODGE_CHANCE;
+		if (projectile != null) {
+			LAST_ROLL.put(player.getUUID(), new Roll(projectile.getUUID(), dodged));
+		}
+		if (dodged) {
+			int delay = 60 + player.getRandom().nextInt(61);
+			player.setAttached(data, new ImplantData(current.slots(), current.heat() + DODGE_HEAT, delay));
+			broadcast(player, state(player));
+			broadcast(player, new Network.Dodge(player.getUUID()));
+			player.level().playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.4F, 1.8F);
+		}
+		return dodged;
+	}
+}

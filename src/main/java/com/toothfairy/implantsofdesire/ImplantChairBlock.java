@@ -1,6 +1,7 @@
 package com.toothfairy.implantsofdesire;
 
 import com.mojang.serialization.MapCodec;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -19,7 +20,7 @@ public class ImplantChairBlock extends HorizontalDirectionalBlock {
 	public static final MapCodec<ImplantChairBlock> CODEC = simpleCodec(ImplantChairBlock::new);
 
 	/** Set by the client; does nothing on a dedicated server. */
-	public static Runnable openScreen = () -> { };
+	public static Consumer<BlockPos> openScreen = pos -> { };
 
 	private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 14, 13);
 
@@ -50,7 +51,7 @@ public class ImplantChairBlock extends HorizontalDirectionalBlock {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (level.isClientSide) {
-			openScreen.run();
+			openScreen.accept(pos);
 		}
 		return InteractionResult.sidedSuccess(level.isClientSide);
 	}

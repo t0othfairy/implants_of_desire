@@ -12,5 +12,12 @@
   "part.implants_of_desire.nervous_system": "Нервная система",
   "part.implants_of_desire.circulatory_system": "Кровеносная система",
   "part.implants_of_desire.skin": "Кожа",
-  "part.implants_of_desire.legs": "Ноги"
+  "part.implants_of_desire.legs": "Ноги",
+  "item.implants_of_desire.sixth_sense_stimulator": "Стимулятор шестого чувства",
+  "tooltip.implants_of_desire.level": "Уровень %s",
+  "tooltip.implants_of_desire.slot": "Слот: %s",
+  "tooltip.implants_of_desire.sixth_sense_stimulator": "70% шанс уклониться от дистанционного урона. Нагрев +8",
+  "hud.implants_of_desire.heat": "Нагрев",
+  "screen.implants_of_desire.no_implants": "Нет подходящих имплантов в инвентаре",
+  "screen.implants_of_desire.remove": "Нажмите, чтобы снять"
 }
