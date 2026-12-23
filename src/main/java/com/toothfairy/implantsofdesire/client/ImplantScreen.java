@@ -29,6 +29,8 @@ public class ImplantScreen extends Screen {
 	private static final int IMAGE_HEIGHT = 941;
 
 	private BodyPart selected;
+	private float spin;
+	private boolean rotating;
 	private Button eyesButton;
 	private float scale;
 	private float left;
@@ -222,17 +224,36 @@ public class ImplantScreen extends Screen {
 		float pitch = player.getXRot();
 		float headYaw = player.yHeadRot;
 		float headYawOld = player.yHeadRotO;
-		player.yBodyRot = 180.0F;
-		player.setYRot(180.0F);
+		player.yBodyRot = 180.0F + spin;
+		player.setYRot(180.0F + spin);
 		player.setXRot(0.0F);
-		player.yHeadRot = 180.0F;
-		player.yHeadRotO = 180.0F;
+		player.yHeadRot = 180.0F + spin;
+		player.yHeadRotO = 180.0F + spin;
+
+		// Hide armour and held items for this picture only.
+		Inventory inventory = player.getInventory();
+		List<ItemStack> armor = new ArrayList<>(inventory.armor);
+		ItemStack held = inventory.items.get(inventory.selected);
+		ItemStack offhand = inventory.offhand.get(0);
+		for (int i = 0; i < armor.size(); i++) {
+			inventory.armor.set(i, ItemStack.EMPTY);
+		}
+		inventory.items.set(inventory.selected, ItemStack.EMPTY);
+		inventory.offhand.set(0, ItemStack.EMPTY);
+		SkinComposer.mannequin = true;
 
 		float size = 708 * scale / 2.3F * zoom;
 		graphics.enableScissor(screenX(560), screenY(121), screenX(1115), screenY(829));
 		InventoryScreen.renderEntityInInventory(graphics, screenX(836), screenY(475), size,
-				new Vector3f(focusX, focusY, 0.0F), new Quaternionf().rotateZ((float) Math.PI), null, player);
+				new Vector3f(focusX * Mth.cos(spin * Mth.DEG_TO_RAD), focusY, 0.0F), new Quaternionf().rotateZ((float) Math.PI), null, player);
 		graphics.disableScissor();
+
+		SkinComposer.mannequin = false;
+		for (int i = 0; i < armor.size(); i++) {
+			inventory.armor.set(i, armor.get(i));
+		}
+		inventory.items.set(inventory.selected, held);
+		inventory.offhand.set(0, offhand);
 
 		player.yBodyRot = bodyYaw;
 		player.setYRot(yaw);
@@ -299,7 +320,26 @@ public class ImplantScreen extends Screen {
 				return true;
 			}
 		}
+		if (button == 0 && px >= 560 && px <= 1115 && py >= 121 && py <= 829) {
+			rotating = true;
+			return true;
+		}
 		return super.mouseClicked(mouseX, mouseY, button);
+	}
+
+	@Override
+	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+		if (rotating) {
+			spin = (spin + (float) dragX * 1.5F) % 360.0F;
+			return true;
+		}
+		return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+	}
+
+	@Override
+	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+		rotating = false;
+		return super.mouseReleased(mouseX, mouseY, button);
 	}
 
 	@Override

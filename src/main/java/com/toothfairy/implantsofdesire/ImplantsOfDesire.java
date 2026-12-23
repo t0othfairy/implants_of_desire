@@ -3,6 +3,8 @@ package com.toothfairy.implantsofdesire;
 import java.util.Map;
 import net.fabricmc.api.ModInitializer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
+import net.minecraft.world.entity.player.Player;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -31,6 +33,9 @@ public class ImplantsOfDesire implements ModInitializer {
 
 	public static final Map<String, ImplantItem> IMPLANTS = Map.of(
 			SIXTH_SENSE.implantId, SIXTH_SENSE, RADIATOR.implantId, RADIATOR);
+
+	/** Client side: should projectiles visually pass through this player. */
+	public static Predicate<Player> clientPassThrough = player -> false;
 
 	public static ResourceLocation id(String path) {
 		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);

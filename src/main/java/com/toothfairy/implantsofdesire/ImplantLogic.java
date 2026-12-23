@@ -8,6 +8,9 @@ import net.minecraft.network.chat.Component;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -32,15 +35,15 @@ import net.minecraft.world.item.ItemStack;
 public final class ImplantLogic {
 	public static final String SIXTH_SENSE = "sixth_sense_stimulator";
 	public static final String RADIATOR = "radiator_plate";
-	private static final float DODGE_HEAT = 8.0F;
+	private static final float DODGE_HEAT = 4.0F;
 	private static final float DODGE_CHANCE = 0.85F;
 	private static final float PSYCHOSIS_FAIL_CHANCE = 0.05F;
 
 	private static AttachmentType<ImplantData> data;
-	/** The last projectile rolled for each player, so that one arrow gets one roll. */
-	private static final Map<UUID, Roll> LAST_ROLL = new HashMap<>();
+	/** One roll per projectile. */
+	private static final Map<Entity, Roll> ROLLS = new WeakHashMap<>();
 
-	private record Roll(UUID projectile, boolean dodged) {
+	private record Roll(UUID player, boolean dodged) {
 	}
 
 	static void register() {
@@ -169,14 +172,27 @@ public final class ImplantLogic {
 				|| direct != null && attacker != null && direct != attacker;
 	}
 
+	public static boolean hasDodged(Player player, Entity projectile) {
+		Roll roll = ROLLS.get(projectile);
+		return roll != null && roll.dodged() && roll.player().equals(player.getUUID());
+	}
+
+	/** Called when a projectile is about to hit: true means it flies through. */
+	public static boolean dodgeProjectile(ServerPlayer player, Projectile projectile) {
+		return projectile.getOwner() != player && !player.isSpectator() && roll(player, projectile);
+	}
+
 	private static boolean tryDodge(ServerPlayer player, DamageSource source) {
+		return isRanged(source) && !player.isInvulnerableTo(source) && roll(player, source.getDirectEntity());
+	}
+
+	private static boolean roll(ServerPlayer player, Entity projectile) {
 		ImplantData current = get(player);
-		if (!current.slots().contains(SIXTH_SENSE) || !isRanged(source) || player.isInvulnerableTo(source)) {
+		if (!current.slots().contains(SIXTH_SENSE)) {
 			return false;
 		}
-		Entity projectile = source.getDirectEntity();
-		Roll last = LAST_ROLL.get(player.getUUID());
-		if (projectile != null && last != null && last.projectile().equals(projectile.getUUID())) {
+		Roll last = projectile == null ? null : ROLLS.get(projectile);
+		if (last != null && last.player().equals(player.getUUID())) {
 			return last.dodged();
 		}
 		// Right after a hit the game ignores damage anyway, and an overheated system does not respond.
@@ -191,7 +207,7 @@ public final class ImplantLogic {
 		}
 		boolean dodged = !failed && player.getRandom().nextFloat() < DODGE_CHANCE;
 		if (projectile != null) {
-			LAST_ROLL.put(player.getUUID(), new Roll(projectile.getUUID(), dodged));
+			ROLLS.put(projectile, new Roll(player.getUUID(), dodged));
 		}
 		if (dodged) {
 			int delay = 60 + player.getRandom().nextInt(61);

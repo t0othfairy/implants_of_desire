@@ -24,6 +24,7 @@
     "fabric-api": "*"
   },
   "mixins": [
+    "implants_of_desire.mixins.json",
     {
       "config": "implants_of_desire.client.mixins.json",
       "environment": "client"

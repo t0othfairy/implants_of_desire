@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.toothfairy.implantsofdesire.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ProjectileMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

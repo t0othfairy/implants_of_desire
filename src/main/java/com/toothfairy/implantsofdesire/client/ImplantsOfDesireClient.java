@@ -34,6 +34,8 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 						button -> client.setScreen(new EyeScreen(screen))).bounds(4, 4, 90, 20).build());
 			}
 		});
+		ImplantsOfDesire.clientPassThrough = player ->
+				ClientState.slots(player.getUUID()).contains(ImplantsOfDesire.SIXTH_SENSE.implantId);
 		HudRenderCallback.EVENT.register(ImplantHud::render);
 		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			if (renderer instanceof PlayerRenderer playerRenderer) {
