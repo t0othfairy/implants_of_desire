@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 
 public class ImplantsOfDesire implements ModInitializer {
 	public static final String MOD_ID = "implants_of_desire";
+	public static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(MOD_ID);
 
 	public static final Block IMPLANT_CHAIR = new ImplantChairBlock(
 			BlockBehaviour.Properties.of().strength(2.0F).sound(SoundType.METAL).noOcclusion());
