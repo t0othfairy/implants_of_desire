@@ -22,7 +22,7 @@ jobs:
       - name: report errors
         if: failure()
         run: |
-          grep -E -A4 'error:|What went wrong' build.log | head -60 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::error::/'
+          grep -E -A25 'error:|What went wrong' build.log | head -60 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' | sed 's/^/::error::/'
       - name: release jar
         env:
           GH_TOKEN: ${{ github.token }}
