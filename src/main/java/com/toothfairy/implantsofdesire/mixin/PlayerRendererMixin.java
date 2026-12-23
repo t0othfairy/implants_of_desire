@@ -2,6 +2,9 @@ package com.toothfairy.implantsofdesire.mixin;
 
 import com.toothfairy.implantsofdesire.client.ClientState;
 import net.minecraft.client.player.AbstractClientPlayer;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -21,6 +24,14 @@ public class PlayerRendererMixin {
 			float yaw = player.yBodyRot * Mth.DEG_TO_RAD;
 			double shift = Math.sin(progress * Math.PI * 2) * 0.2;
 			info.setReturnValue(info.getReturnValue().add(Mth.cos(yaw) * shift, 0, Mth.sin(yaw) * shift));
+		}
+	}
+
+	/** No bare arm in first person while camouflaged. */
+	@Inject(method = {"renderRightHand", "renderLeftHand"}, at = @At("HEAD"), cancellable = true)
+	private void implants$hand(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, CallbackInfo info) {
+		if (ClientState.hidden(player.getUUID())) {
+			info.cancel();
 		}
 	}
 }

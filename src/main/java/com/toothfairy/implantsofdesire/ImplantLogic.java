@@ -35,6 +35,8 @@ import net.minecraft.world.item.ItemStack;
 public final class ImplantLogic {
 	public static final String SIXTH_SENSE = "sixth_sense_stimulator";
 	public static final String RADIATOR = "radiator_plate";
+	public static final String CAMO = "optical_camo";
+	public static final String EYES = "cyber_eyes";
 	private static final float DODGE_HEAT = 4.0F;
 	private static final float DODGE_CHANCE = 0.85F;
 	private static final float PSYCHOSIS_FAIL_CHANCE = 0.05F;
@@ -53,17 +55,39 @@ public final class ImplantLogic {
 				.buildAndRegister(ImplantsOfDesire.id("data"));
 
 		registerCommand();
+		PayloadTypeRegistry.playS2C().register(Network.Social.TYPE, Network.Social.CODEC);
+		PayloadTypeRegistry.playS2C().register(Network.Disrupt.TYPE, Network.Disrupt.CODEC);
+		PayloadTypeRegistry.playC2S().register(Network.Use.TYPE, Network.Use.CODEC);
+		PayloadTypeRegistry.playC2S().register(Network.Eyes.TYPE, Network.Eyes.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(Network.Use.TYPE,
+				(payload, context) -> Social.action(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(Network.Eyes.TYPE,
+				(payload, context) -> Social.eyes(context.player(), payload.mask()));
+		ServerTickEvents.END_SERVER_TICK.register(Social::tick);
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Social.forget(handler.player.getUUID()));
+		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
+			if (entity instanceof ServerPlayer player && taken > 0 && Social.CAMO.contains(player.getUUID())) {
+				broadcast(player, new Network.Disrupt(player.getUUID()));
+				// A hit sometimes knocks the camouflage out completely.
+				if (player.getRandom().nextFloat() < 0.3F) {
+					Social.camoOff(player);
+				}
+			}
+		});
 		PayloadTypeRegistry.playS2C().register(Network.State.TYPE, Network.State.CODEC);
 		PayloadTypeRegistry.playS2C().register(Network.Dodge.TYPE, Network.Dodge.CODEC);
 		PayloadTypeRegistry.playC2S().register(Network.Install.TYPE, Network.Install.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Network.Install.TYPE,
 				(payload, context) -> install(context.player(), payload));
 
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-				ServerPlayNetworking.send(handler.player, state(handler.player)));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			ServerPlayNetworking.send(handler.player, state(handler.player));
+			ServerPlayNetworking.send(handler.player, Social.packet(handler.player));
+		});
 		EntityTrackingEvents.START_TRACKING.register((entity, watcher) -> {
 			if (entity instanceof ServerPlayer target) {
 				ServerPlayNetworking.send(watcher, state(target));
+				ServerPlayNetworking.send(watcher, Social.packet(target));
 			}
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> {
@@ -72,6 +96,8 @@ public final class ImplantLogic {
 				player.setAttached(data, current.withHeat(0.0F, 0));
 			}
 			broadcast(player, state(player));
+			Social.CAMO.remove(player.getUUID());
+			Social.sync(player);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(ImplantLogic::cool));
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
@@ -96,8 +122,13 @@ public final class ImplantLogic {
 		return 1;
 	}
 
-	private static ImplantData get(ServerPlayer player) {
+	static ImplantData get(ServerPlayer player) {
 		return player.getAttachedOrElse(data, ImplantData.EMPTY);
+	}
+
+	static void set(ServerPlayer player, ImplantData value) {
+		player.setAttached(data, value);
+		broadcast(player, state(player));
 	}
 
 	private static Network.State state(ServerPlayer player) {
@@ -105,7 +136,7 @@ public final class ImplantLogic {
 		return new Network.State(player.getUUID(), current.slots(), current.heat(), current.humanity());
 	}
 
-	private static void broadcast(ServerPlayer player, CustomPacketPayload payload) {
+	static void broadcast(ServerPlayer player, CustomPacketPayload payload) {
 		ServerPlayNetworking.send(player, payload);
 		for (ServerPlayer watcher : PlayerLookup.tracking(player)) {
 			if (watcher != player) {
@@ -147,6 +178,20 @@ public final class ImplantLogic {
 
 	private static void cool(ServerPlayer player) {
 		ImplantData current = get(player);
+		if (Social.CAMO.contains(player.getUUID())) {
+			float heat = Math.min(current.maxHeat(), current.heat() + 3.0F / 20.0F);
+			player.setAttached(data, current.withHeat(heat, 0));
+			if ((int) Math.ceil(heat) != (int) Math.ceil(current.heat())) {
+				broadcast(player, state(player));
+			}
+			if (!current.slots().contains(CAMO)) {
+				Social.camoOff(player);
+			} else if (heat >= current.maxHeat()) {
+				player.displayClientMessage(Component.translatable("message.implants_of_desire.overheat"), true);
+				Social.camoOff(player);
+			}
+			return;
+		}
 		if (current.heat() <= 0.0F) {
 			return;
 		}
@@ -214,7 +259,7 @@ public final class ImplantLogic {
 			player.setAttached(data, current.withHeat(current.heat() + DODGE_HEAT, delay));
 			broadcast(player, state(player));
 			broadcast(player, new Network.Dodge(player.getUUID()));
-			player.level().playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.4F, 1.8F);
+			player.level().playSound(null, player.blockPosition(), ImplantsOfDesire.DODGE_SOUND, SoundSource.PLAYERS, 0.8F, 1.0F);
 		}
 		return dodged;
 	}

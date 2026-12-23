@@ -1,6 +1,9 @@
 package com.toothfairy.implantsofdesire;
 
 import java.util.Map;
+import com.toothfairy.implantsofdesire.voice.PlasmoVoiceBridge;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.sounds.SoundEvent;
 import net.fabricmc.api.ModInitializer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -31,8 +34,19 @@ public class ImplantsOfDesire implements ModInitializer {
 	public static final ImplantItem RADIATOR =
 			new ImplantItem(ImplantLogic.RADIATOR, 2, PartType.SKIN, 6);
 
+
+
+	public static final ImplantItem CAMO =
+			new ImplantItem(ImplantLogic.CAMO, 4, PartType.SKIN, 18);
+	public static final ImplantItem EYES =
+			new ImplantItem(ImplantLogic.EYES, 1, PartType.FACE, 3);
+
 	public static final Map<String, ImplantItem> IMPLANTS = Map.of(
-			SIXTH_SENSE.implantId, SIXTH_SENSE, RADIATOR.implantId, RADIATOR);
+			SIXTH_SENSE.implantId, SIXTH_SENSE, RADIATOR.implantId, RADIATOR,
+			CAMO.implantId, CAMO, EYES.implantId, EYES);
+
+	public static final SoundEvent DODGE_SOUND = SoundEvent.createVariableRangeEvent(id("dodge"));
+	public static final SoundEvent CAMO_SOUND = SoundEvent.createVariableRangeEvent(id("camo"));
 
 	/** Client side: should projectiles visually pass through this player. */
 	public static Predicate<Player> clientPassThrough = player -> false;
@@ -59,8 +73,15 @@ public class ImplantsOfDesire implements ModInitializer {
 		tab("implants", SIXTH_SENSE, output -> {
 			output.accept(SIXTH_SENSE);
 			output.accept(RADIATOR);
+			output.accept(CAMO);
+			output.accept(EYES);
 		});
 		tab("blocks", item, output -> output.accept(item));
+		Registry.register(BuiltInRegistries.SOUND_EVENT, id("dodge"), DODGE_SOUND);
+		Registry.register(BuiltInRegistries.SOUND_EVENT, id("camo"), CAMO_SOUND);
 		ImplantLogic.register();
+		if (FabricLoader.getInstance().isModLoaded("plasmovoice")) {
+			PlasmoVoiceBridge.load();
+		}
 	}
 }

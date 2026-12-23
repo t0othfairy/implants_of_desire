@@ -1,0 +1,12 @@
+{
+  "dodge": {
+    "sounds": [
+      "implants_of_desire:dodge"
+    ]
+  },
+  "camo": {
+    "sounds": [
+      "implants_of_desire:camo"
+    ]
+  }
+}

@@ -36,6 +36,57 @@ public final class Network {
 		}
 	}
 
+	public record Social(UUID player, boolean camo, int call, long eyes, String other) implements CustomPacketPayload {
+		public static final Type<Social> TYPE = new Type<>(ImplantsOfDesire.id("social"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Social> CODEC = StreamCodec.composite(
+				UUIDUtil.STREAM_CODEC, Social::player,
+				ByteBufCodecs.BOOL, Social::camo,
+				ByteBufCodecs.VAR_INT, Social::call,
+				ByteBufCodecs.VAR_LONG, Social::eyes,
+				ByteBufCodecs.STRING_UTF8, Social::other,
+				Social::new);
+
+		@Override
+		public Type<Social> type() {
+			return TYPE;
+		}
+	}
+
+	public record Disrupt(UUID player) implements CustomPacketPayload {
+		public static final Type<Disrupt> TYPE = new Type<>(ImplantsOfDesire.id("disrupt"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Disrupt> CODEC =
+				StreamCodec.composite(UUIDUtil.STREAM_CODEC, Disrupt::player, Disrupt::new);
+
+		@Override
+		public Type<Disrupt> type() {
+			return TYPE;
+		}
+	}
+
+	public record Use(int action, UUID target) implements CustomPacketPayload {
+		public static final Type<Use> TYPE = new Type<>(ImplantsOfDesire.id("use"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Use> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, Use::action,
+				UUIDUtil.STREAM_CODEC, Use::target,
+				Use::new);
+
+		@Override
+		public Type<Use> type() {
+			return TYPE;
+		}
+	}
+
+	public record Eyes(long mask) implements CustomPacketPayload {
+		public static final Type<Eyes> TYPE = new Type<>(ImplantsOfDesire.id("eyes"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Eyes> CODEC =
+				StreamCodec.composite(ByteBufCodecs.VAR_LONG, Eyes::mask, Eyes::new);
+
+		@Override
+		public Type<Eyes> type() {
+			return TYPE;
+		}
+	}
+
 	/** inventorySlot -1 removes the implant from the slot. */
 	public record Install(BlockPos chair, int slot, int inventorySlot) implements CustomPacketPayload {
 		public static final Type<Install> TYPE = new Type<>(ImplantsOfDesire.id("install"));

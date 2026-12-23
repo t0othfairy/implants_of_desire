@@ -4,6 +4,11 @@ import com.toothfairy.implantsofdesire.ImplantChairBlock;
 import com.toothfairy.implantsofdesire.ImplantsOfDesire;
 import com.toothfairy.implantsofdesire.Network;
 import net.fabricmc.api.ClientModInitializer;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.KeyMapping;
+import org.lwjgl.glfw.GLFW;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -19,8 +24,27 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.client.renderer.RenderType;
 
 public class ImplantsOfDesireClient implements ClientModInitializer {
+	static KeyMapping radialKey;
+
 	@Override
 	public void onInitializeClient() {
+		radialKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.implants_of_desire.radial",
+				InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, "key.categories.implants_of_desire"));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (radialKey.consumeClick()) {
+				if (client.player == null || client.screen != null) {
+					continue;
+				}
+				// Without any active implant there is nothing to show.
+				if (!RadialScreen.installed(client.player.getUUID()).isEmpty()) {
+					client.setScreen(new RadialScreen());
+				}
+			}
+		});
+		CamoRenderer.register();
+		ClientPlayNetworking.registerGlobalReceiver(Network.Social.TYPE, (payload, context) -> ClientState.social(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Network.Disrupt.TYPE, (payload, context) -> ClientState.disrupt(payload.player()));
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> sender.sendPacket(new Network.Eyes(EyeConfig.load())));
 		BlockRenderLayerMap.INSTANCE.putBlock(ImplantsOfDesire.IMPLANT_CHAIR, RenderType.cutout());
 		ImplantChairBlock.openScreen = pos -> Minecraft.getInstance().setScreen(new ImplantScreen(pos));
 

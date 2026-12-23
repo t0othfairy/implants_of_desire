@@ -240,7 +240,6 @@ public class ImplantScreen extends Screen {
 		}
 		inventory.items.set(inventory.selected, ItemStack.EMPTY);
 		inventory.offhand.set(0, ItemStack.EMPTY);
-		SkinComposer.mannequin = true;
 
 		float size = 708 * scale / 2.3F * zoom;
 		graphics.enableScissor(screenX(560), screenY(121), screenX(1115), screenY(829));
@@ -248,7 +247,6 @@ public class ImplantScreen extends Screen {
 				new Vector3f(focusX * Mth.cos(spin * Mth.DEG_TO_RAD), focusY, 0.0F), new Quaternionf().rotateZ((float) Math.PI), null, player);
 		graphics.disableScissor();
 
-		SkinComposer.mannequin = false;
 		for (int i = 0; i < armor.size(); i++) {
 			inventory.armor.set(i, armor.get(i));
 		}
