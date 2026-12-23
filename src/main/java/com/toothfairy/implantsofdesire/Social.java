@@ -56,7 +56,7 @@ public final class Social {
 					camoOff(player);
 				} else if (has(player, ImplantLogic.CAMO)) {
 					ImplantData data = ImplantLogic.get(player);
-					if (data.heat() + 3.0F >= data.maxHeat()) {
+					if (data.heat() + 3.0F >= Stats.maxHeat(data.slots())) {
 						tell(player, "overheat");
 						return;
 					}

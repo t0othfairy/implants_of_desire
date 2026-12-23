@@ -179,14 +179,14 @@ public final class ImplantLogic {
 	private static void cool(ServerPlayer player) {
 		ImplantData current = get(player);
 		if (Social.CAMO.contains(player.getUUID())) {
-			float heat = Math.min(current.maxHeat(), current.heat() + 3.0F / 20.0F);
+			float heat = Math.min(Stats.maxHeat(current.slots()), current.heat() + 3.0F / 20.0F);
 			player.setAttached(data, current.withHeat(heat, 0));
 			if ((int) Math.ceil(heat) != (int) Math.ceil(current.heat())) {
 				broadcast(player, state(player));
 			}
 			if (!current.slots().contains(CAMO)) {
 				Social.camoOff(player);
-			} else if (heat >= current.maxHeat()) {
+			} else if (heat >= Stats.maxHeat(current.slots())) {
 				player.displayClientMessage(Component.translatable("message.implants_of_desire.overheat"), true);
 				Social.camoOff(player);
 			}
