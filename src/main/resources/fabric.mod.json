@@ -3,7 +3,7 @@
   "id": "implants_of_desire",
   "version": "${version}",
   "name": "Implants of Desire",
-  "description": "",
+  "description": "Technological modification of the human body.",
   "authors": [
     "t0othfairy"
   ],
@@ -12,6 +12,9 @@
   "entrypoints": {
     "main": [
       "com.toothfairy.implantsofdesire.ImplantsOfDesire"
+    ],
+    "client": [
+      "com.toothfairy.implantsofdesire.client.ImplantsOfDesireClient"
     ]
   },
   "depends": {
