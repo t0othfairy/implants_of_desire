@@ -39,6 +39,16 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 				}
 			}
 		});
+		KeyMapping terminalKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.implants_of_desire.terminal",
+				InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.implants_of_desire"));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (terminalKey.consumeClick()) {
+				if (client.player != null && client.screen == null) {
+					client.setScreen(new com.toothfairy.implantsofdesire.client.terminal.TerminalScreen(terminalKey::matches));
+				}
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Network.DeckState.TYPE, (payload, context) -> ClientState.deck(payload));
 		CamoRenderer.register();
 		ClientPlayNetworking.registerGlobalReceiver(Network.Cooldown.TYPE, (payload, context) -> ClientState.cooldown(payload));
 		com.toothfairy.implantsofdesire.Chips.clientHasSlots = player ->

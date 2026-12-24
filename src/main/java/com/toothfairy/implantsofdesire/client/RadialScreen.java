@@ -28,7 +28,8 @@ public class RadialScreen extends Screen {
 
 	static List<ImplantItem> installed(UUID player) {
 		List<String> slots = ClientState.slots(player);
-		return Stream.of(ImplantsOfDesire.CAMO, ImplantsOfDesire.ARCHON, ImplantsOfDesire.SILENT)
+		return Stream.of(ImplantsOfDesire.CAMO, ImplantsOfDesire.ARCHON, ImplantsOfDesire.SILENT,
+				ImplantsOfDesire.DECK_BASIC, ImplantsOfDesire.DECK_ADVANCED)
 				.filter(implant -> slots.contains(implant.implantId)).toList();
 	}
 
@@ -105,6 +106,10 @@ public class RadialScreen extends Screen {
 			return;
 		}
 		ImplantItem chosen = items.get(index);
+		if (chosen == ImplantsOfDesire.DECK_BASIC || chosen == ImplantsOfDesire.DECK_ADVANCED) {
+			minecraft.setScreen(new QuickhackScreen());
+			return;
+		}
 		int action = chosen == ImplantsOfDesire.CAMO ? Social.TOGGLE_CAMO
 				: chosen == ImplantsOfDesire.SILENT ? Social.SILENT : Social.ARCHON;
 		ClientPlayNetworking.send(new Network.Use(action));

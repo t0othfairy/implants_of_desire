@@ -152,6 +152,45 @@ public final class Network {
 		}
 	}
 
+	public record DeckState(int ram, int maxRam, List<String> scripts, int uploadLeft, int uploadTotal)
+			implements CustomPacketPayload {
+		public static final Type<DeckState> TYPE = new Type<>(ImplantsOfDesire.id("deck"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, DeckState> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, DeckState::ram,
+				ByteBufCodecs.VAR_INT, DeckState::maxRam,
+				ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), DeckState::scripts,
+				ByteBufCodecs.VAR_INT, DeckState::uploadLeft,
+				ByteBufCodecs.VAR_INT, DeckState::uploadTotal,
+				DeckState::new);
+
+		@Override
+		public Type<DeckState> type() {
+			return TYPE;
+		}
+	}
+
+	public record Hack(String script, int target) implements CustomPacketPayload {
+		public static final Type<Hack> TYPE = new Type<>(ImplantsOfDesire.id("hack"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Hack> CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8, Hack::script, ByteBufCodecs.VAR_INT, Hack::target, Hack::new);
+
+		@Override
+		public Type<Hack> type() {
+			return TYPE;
+		}
+	}
+
+	public record DeckEdit(boolean install, int value) implements CustomPacketPayload {
+		public static final Type<DeckEdit> TYPE = new Type<>(ImplantsOfDesire.id("deck_edit"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, DeckEdit> CODEC = StreamCodec.composite(
+				ByteBufCodecs.BOOL, DeckEdit::install, ByteBufCodecs.VAR_INT, DeckEdit::value, DeckEdit::new);
+
+		@Override
+		public Type<DeckEdit> type() {
+			return TYPE;
+		}
+	}
+
 	/** inventorySlot -1 removes the implant from the slot. */
 	public record Install(BlockPos chair, int slot, int inventorySlot) implements CustomPacketPayload {
 		public static final Type<Install> TYPE = new Type<>(ImplantsOfDesire.id("install"));

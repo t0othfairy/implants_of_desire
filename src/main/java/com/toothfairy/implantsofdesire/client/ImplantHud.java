@@ -25,6 +25,13 @@ final class ImplantHud {
 		int height = graphics.guiHeight();
 
 		Jumps.renderCharge(graphics);
+		float upload = ClientState.upload();
+		if (upload >= 0) {
+			int left = width / 2 - 40;
+			Bars.draw(graphics, left, height / 2 + 22, 80, 8, 16, upload, i -> 0xFF35D1C5);
+			graphics.drawCenteredString(client.font, Component.translatable("hud.implants_of_desire.upload"),
+					width / 2, height / 2 + 33, 0xFF35D1C5);
+		}
 		PsychosisGlitch.render(graphics, ClientState.humanity(client.player.getUUID()));
 		float dodge = ClientState.dodgeProgress(client.player.getUUID());
 		if (dodge >= 0) {

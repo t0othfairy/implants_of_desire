@@ -63,6 +63,7 @@ public final class ImplantLogic {
 		PayloadTypeRegistry.playS2C().register(Network.Disrupt.TYPE, Network.Disrupt.CODEC);
 		PayloadTypeRegistry.playC2S().register(Network.Use.TYPE, Network.Use.CODEC);
 		Archon.register();
+		Hacking.register();
 		Passives.register();
 		Chips.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(Passives::tick));

@@ -64,7 +64,12 @@ public class ImplantsOfDesire implements ModInitializer {
 	public static final ImplantItem STEEL_ARMS = new ImplantItem("steel_arms", 1, PartType.ARMS, 4);
 	public static final ImplantItem STEEL_LEGS = new ImplantItem("steel_legs", 1, PartType.LEGS, 4);
 
-	public static final Map<String, ImplantItem> IMPLANTS = index(SIXTH_SENSE, RADIATOR, CAMO, EYES, ARCHON, SILENT,
+	public static final ImplantItem DECK_BASIC =
+			new ImplantItem(Deck.BASIC.id, 1, PartType.OPERATING_SYSTEM, 8);
+	public static final ImplantItem DECK_ADVANCED =
+			new ImplantItem(Deck.ADVANCED.id, 3, PartType.OPERATING_SYSTEM, 14);
+
+	public static final Map<String, ImplantItem> IMPLANTS = index(DECK_BASIC, DECK_ADVANCED, SIXTH_SENSE, RADIATOR, CAMO, EYES, ARCHON, SILENT,
 			CHIP_SLOT, ACCELERATOR, JOINTS, BONES, SECOND_HEART, JOTUN, ANKLES, TENDONS, HARMONIZER,
 			SIMPLE_ARMS, SIMPLE_LEGS, COPPER_ARMS, COPPER_LEGS, STEEL_ARMS, STEEL_LEGS);
 
@@ -110,6 +115,11 @@ public class ImplantsOfDesire implements ModInitializer {
 		Registry.register(BuiltInRegistries.SOUND_EVENT, id("camo"), CAMO_SOUND);
 		Registry.register(BuiltInRegistries.SOUND_EVENT, id("archon"), ARCHON_SOUND);
 		Registry.register(BuiltInRegistries.SOUND_EVENT, id("second_heart"), HEART_SOUND);
+		java.util.List<Item> scripts = new java.util.ArrayList<>();
+		for (Script script : Script.values()) {
+			scripts.add(Registry.register(BuiltInRegistries.ITEM, id("script_" + script.id()), new ScriptItem(script)));
+		}
+		tab("scripts", scripts.get(0), output -> scripts.forEach(output::accept));
 		ImplantLogic.register();
 	}
 }

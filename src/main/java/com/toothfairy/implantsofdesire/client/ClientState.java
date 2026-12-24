@@ -191,7 +191,26 @@ public final class ClientState {
 		return RECHARGING;
 	}
 
+	private static Network.DeckState deck = new Network.DeckState(0, 0, java.util.List.of(), 0, 0);
+	private static long uploadEnd;
+
+	static void deck(Network.DeckState state) {
+		deck = state;
+		uploadEnd = Util.getMillis() + state.uploadLeft() * 50L;
+	}
+
+	public static Network.DeckState deck() {
+		return deck;
+	}
+
+	/** Progress of the running upload from 0 to 1, or -1. */
+	static float upload() {
+		long left = uploadEnd - Util.getMillis();
+		return deck.uploadTotal() == 0 || left <= 0 ? -1.0F : 1.0F - left / (deck.uploadTotal() * 50.0F);
+	}
+
 	static void clear() {
+		deck = new Network.DeckState(0, 0, java.util.List.of(), 0, 0);
 		RECHARGING.clear();
 		ARCHONS.clear();
 		LAST_TICK.clear();
@@ -210,12 +229,12 @@ public final class ClientState {
 		return state == null ? List.of() : state.slots();
 	}
 
-	static float heat(UUID player) {
+	public static float heat(UUID player) {
 		Network.State state = STATES.get(player);
 		return state == null ? 0.0F : state.heat();
 	}
 
-	static int humanity(UUID player) {
+	public static int humanity(UUID player) {
 		Network.State state = STATES.get(player);
 		return state == null ? 100 : state.humanity();
 	}

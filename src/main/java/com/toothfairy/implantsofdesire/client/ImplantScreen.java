@@ -109,7 +109,7 @@ public class ImplantScreen extends Screen {
 							? Component.translatable("screen.implants_of_desire.empty_slot")
 							: installed.getName(new ItemStack(installed)).copy().append(" · ")
 									.append(Component.translatable("screen.implants_of_desire.remove"));
-					if (ImplantData.isProsthetic(installed.implantId)) {
+					if (installed != null && ImplantData.isProsthetic(installed.implantId)) {
 						String value = ClientState.slots(minecraft.player.getUUID())
 								.get(PartType.valueOf(part.name()).offset() + i / 2);
 						tooltip = tooltip.copy().append(" · ").append(Component.translatable("screen.implants_of_desire."
