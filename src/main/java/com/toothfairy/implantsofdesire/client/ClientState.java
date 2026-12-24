@@ -7,6 +7,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -76,6 +79,7 @@ public final class ClientState {
 		ClientLevel level = Minecraft.getInstance().level;
 		if (packet.ticks() > 0 && level != null) {
 			ARCHONS.put(packet.player(), level.getGameTime() + packet.ticks());
+			COOLDOWNS.put(packet.player(), level.getGameTime() + packet.ticks() + 600);
 		} else {
 			ARCHONS.remove(packet.player());
 		}
@@ -87,9 +91,73 @@ public final class ClientState {
 		return end != null && level != null && level.getGameTime() < end + 20;
 	}
 
+	/** Client ticks, and when each slowed entity last got one. */
+	private static long clock;
+	private static final Map<Entity, Long> LAST_TICK = new WeakHashMap<>();
+	private static final Map<UUID, Long> COOLDOWNS = new HashMap<>();
+	private static final Set<Integer> DEFLECTED = new HashSet<>();
+	private static final Map<UUID, Long> DEFLECTS = new HashMap<>();
+
+	static void tickClock() {
+		clock++;
+	}
+
+	/** Decides on the client whether an entity gets this tick: one in every 20 while slowed. */
+	public static boolean shouldTick(Entity entity) {
+		if (entity instanceof Player || !slowed(entity)) {
+			LAST_TICK.remove(entity);
+			return true;
+		}
+		Long last = LAST_TICK.get(entity);
+		if (last == null || clock - last >= Archon.SLOWDOWN) {
+			LAST_TICK.put(entity, clock);
+			return true;
+		}
+		return false;
+	}
+
+	/** Spreads one tick of movement over all the frames until the next one, without ever going back. */
+	public static float stretch(Entity entity, float partialTick) {
+		Long last = LAST_TICK.get(entity.getRootVehicle());
+		if (last == null) {
+			return partialTick;
+		}
+		return Math.max(0.0F, Math.min(1.0F, (clock - last - 1 + partialTick) / Archon.SLOWDOWN));
+	}
+
+	static void deflect(Network.Deflect packet) {
+		DEFLECTED.addAll(packet.projectiles());
+		DEFLECTS.put(packet.player(), Util.getMillis());
+	}
+
+	/** Progress of the deflecting blur from 0 to 1, or -1. */
+	static float deflectProgress(UUID player) {
+		Long start = DEFLECTS.get(player);
+		return start == null || Util.getMillis() - start >= 320 ? -1.0F : (Util.getMillis() - start) / 320.0F;
+	}
+
+	/** Seconds until the accelerator of this player works again, 0 if it does. */
+	static int cooldownSeconds(UUID player) {
+		Long end = COOLDOWNS.get(player);
+		ClientLevel level = Minecraft.getInstance().level;
+		if (end == null || level == null || accelerating(player)) {
+			return 0;
+		}
+		return (int) Math.max(0, (end - level.getGameTime() + 19) / 20);
+	}
+
+	static boolean silent(UUID player) {
+		Network.Social packet = SOCIAL.get(player);
+		return packet != null && packet.silent();
+	}
+
+	public static boolean isSilent(UUID player) {
+		return silent(player);
+	}
+
 	/** True if this entity lives in slowed time. */
 	public static boolean slowed(Entity entity) {
-		if (ARCHONS.isEmpty()) {
+		if (ARCHONS.isEmpty() || DEFLECTED.contains(entity.getId())) {
 			return false;
 		}
 		boolean near = false;
@@ -106,6 +174,10 @@ public final class ClientState {
 
 	static void clear() {
 		ARCHONS.clear();
+		LAST_TICK.clear();
+		COOLDOWNS.clear();
+		DEFLECTED.clear();
+		DEFLECTS.clear();
 		SOCIAL.clear();
 		CAMO_CHANGED.clear();
 		DISRUPTED.clear();

@@ -57,6 +57,11 @@
   "hud.implants_of_desire.active": "In call: %s",
   "hud.implants_of_desire.camo": "Camouflage active",
   "item.implants_of_desire.archon_accelerator": "Archon Synaptic Accelerator",
-  "tooltip.implants_of_desire.archon_accelerator": "Slows time around you for 4 s. Heat +60. Triggers itself on damage above 6",
-  "message.implants_of_desire.archon_overheat": "Overheat: accelerator unavailable"
+  "tooltip.implants_of_desire.archon_accelerator": "Slows time for 4 s (+60), 30 s cooldown. Attack to deflect projectiles (+10)",
+  "message.implants_of_desire.archon_overheat": "Overheat: accelerator unavailable",
+  "item.implants_of_desire.silent_panel": "Silent Face Panel",
+  "tooltip.implants_of_desire.silent_panel": "Cyber eyes and cameras see you as a black figure. Heat +1 every 3 s",
+  "message.implants_of_desire.archon_cooldown": "Archon: cooldown %s s",
+  "message.implants_of_desire.silent_overheat": "Overheat: panel off",
+  "hud.implants_of_desire.silent": "Silent is active"
 }

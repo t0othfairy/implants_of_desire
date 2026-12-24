@@ -57,6 +57,11 @@
   "hud.implants_of_desire.active": "Разговор: %s",
   "hud.implants_of_desire.camo": "Маскировка активна",
   "item.implants_of_desire.archon_accelerator": "Синаптический ускоритель «Архонт»",
-  "tooltip.implants_of_desire.archon_accelerator": "Замедляет время вокруг на 4 с. Нагрев +60. Срабатывает сам при уроне больше 6",
-  "message.implants_of_desire.archon_overheat": "Перегрев: ускоритель недоступен"
+  "tooltip.implants_of_desire.archon_accelerator": "Замедляет время на 4 с (+60), перезарядка 30 с. ЛКМ отбивает снаряды (+10)",
+  "message.implants_of_desire.archon_overheat": "Перегрев: ускоритель недоступен",
+  "item.implants_of_desire.silent_panel": "Лицевая панель «Сайлент»",
+  "tooltip.implants_of_desire.silent_panel": "Киберглаза и камеры видят вас чёрной фигурой. Нагрев +1 каждые 3 с",
+  "message.implants_of_desire.archon_cooldown": "Архонт: перезарядка %s с",
+  "message.implants_of_desire.silent_overheat": "Перегрев: панель отключена",
+  "hud.implants_of_desire.silent": "«Сайлент» активен"
 }

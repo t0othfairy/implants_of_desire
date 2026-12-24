@@ -36,11 +36,12 @@ public final class Network {
 		}
 	}
 
-	public record Social(UUID player, boolean camo) implements CustomPacketPayload {
+	public record Social(UUID player, boolean camo, boolean silent) implements CustomPacketPayload {
 		public static final Type<Social> TYPE = new Type<>(ImplantsOfDesire.id("social"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Social> CODEC = StreamCodec.composite(
 				UUIDUtil.STREAM_CODEC, Social::player,
 				ByteBufCodecs.BOOL, Social::camo,
+				ByteBufCodecs.BOOL, Social::silent,
 				Social::new);
 
 		@Override
@@ -81,6 +82,20 @@ public final class Network {
 
 		@Override
 		public Type<Use> type() {
+			return TYPE;
+		}
+	}
+
+	/** A user knocked projectiles (entity ids) away. */
+	public record Deflect(UUID player, List<Integer> projectiles) implements CustomPacketPayload {
+		public static final Type<Deflect> TYPE = new Type<>(ImplantsOfDesire.id("deflect"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Deflect> CODEC = StreamCodec.composite(
+				UUIDUtil.STREAM_CODEC, Deflect::player,
+				ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Deflect::projectiles,
+				Deflect::new);
+
+		@Override
+		public Type<Deflect> type() {
 			return TYPE;
 		}
 	}

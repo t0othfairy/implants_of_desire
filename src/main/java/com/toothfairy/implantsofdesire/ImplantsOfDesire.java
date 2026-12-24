@@ -44,9 +44,15 @@ public class ImplantsOfDesire implements ModInitializer {
 	public static final ImplantItem ARCHON =
 			new ImplantItem(ImplantLogic.ARCHON, 6, PartType.NERVOUS_SYSTEM, 35);
 
+
+
+	public static final ImplantItem SILENT =
+			new ImplantItem(ImplantLogic.SILENT, 6, PartType.FACE, 20);
+
 	public static final Map<String, ImplantItem> IMPLANTS = Map.of(
 			SIXTH_SENSE.implantId, SIXTH_SENSE, RADIATOR.implantId, RADIATOR,
-			CAMO.implantId, CAMO, EYES.implantId, EYES, ARCHON.implantId, ARCHON);
+			CAMO.implantId, CAMO, EYES.implantId, EYES, ARCHON.implantId, ARCHON,
+			SILENT.implantId, SILENT);
 
 	public static final SoundEvent ARCHON_SOUND = SoundEvent.createVariableRangeEvent(id("archon"));
 	public static final SoundEvent DODGE_SOUND = SoundEvent.createVariableRangeEvent(id("dodge"));
@@ -80,6 +86,7 @@ public class ImplantsOfDesire implements ModInitializer {
 			output.accept(CAMO);
 			output.accept(EYES);
 			output.accept(ARCHON);
+			output.accept(SILENT);
 		});
 		tab("blocks", item, output -> output.accept(item));
 		Registry.register(BuiltInRegistries.SOUND_EVENT, id("dodge"), DODGE_SOUND);

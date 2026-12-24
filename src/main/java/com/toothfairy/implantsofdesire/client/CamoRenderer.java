@@ -11,7 +11,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.toothfairy.implantsofdesire.ImplantsOfDesire;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
@@ -38,6 +44,56 @@ public final class CamoRenderer {
 	private static RenderTarget copy;
 	/** When each player last moved sharply. */
 	private static final Map<UUID, Long> SHARP = new HashMap<>();
+
+	private record Pending(ModelCapture model, ResourceLocation skin, Matrix4f view, Matrix4f projection,
+			float strength, float motion, float reveal, float damage) {
+	}
+
+	private static final List<Pending> PENDING = new ArrayList<>();
+
+	/** Called after the world, with its shader pack, has been drawn. */
+	public static void drawPending() {
+		if (PENDING.isEmpty() || shader == null) {
+			PENDING.clear();
+			return;
+		}
+		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+		main.bindWrite(true);
+		copyScreen(main.frameBufferId, main.width, main.height);
+		Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
+		VertexSorting sorting = RenderSystem.getVertexSorting();
+		Matrix4fStack view = RenderSystem.getModelViewStack();
+		for (Pending pending : PENDING) {
+			view.pushMatrix();
+			view.set(pending.view());
+			RenderSystem.applyModelViewMatrix();
+			RenderSystem.setProjectionMatrix(pending.projection(), VertexSorting.DISTANCE_TO_ORIGIN);
+			BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+			pending.model().draw(builder, 0, 0, 0, -1, 0, 0);
+			shader.safeGetUniform("Strength").set(pending.strength());
+			shader.safeGetUniform("Motion").set(pending.motion());
+			shader.safeGetUniform("Reveal").set(pending.reveal());
+			shader.safeGetUniform("Damage").set(pending.damage());
+			RenderSystem.setShader(() -> shader);
+			RenderSystem.setShaderTexture(0, copy.getColorTextureId());
+			RenderSystem.setShaderTexture(1, pending.skin());
+			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+			RenderSystem.disableBlend();
+			RenderSystem.enableDepthTest();
+			RenderSystem.disableCull();
+			// The pack's depth may differ a little from ours.
+			RenderSystem.enablePolygonOffset();
+			RenderSystem.polygonOffset(-1.0F, -10.0F);
+			BufferUploader.drawWithShader(builder.buildOrThrow());
+			RenderSystem.polygonOffset(0.0F, 0.0F);
+			RenderSystem.disablePolygonOffset();
+			RenderSystem.enableCull();
+			view.popMatrix();
+			RenderSystem.applyModelViewMatrix();
+		}
+		RenderSystem.setProjectionMatrix(projection, sorting);
+		PENDING.clear();
+	}
 
 	static void register() {
 		CoreShaderRegistrationCallback.EVENT.register(context -> context.register(ImplantsOfDesire.id("camo"),
@@ -66,6 +122,15 @@ public final class CamoRenderer {
 		float solid = ClientState.camo(player.getUUID()) ? 1.0F - fade : fade;
 		float damage = ClientState.damage(player.getUUID());
 
+		boolean mainView = Minecraft.getInstance().getEntityRenderDispatcher().camera
+				== Minecraft.getInstance().gameRenderer.getMainCamera();
+		if (Shaderpacks.inUse() && mainView) {
+			// Shader packs replace custom shaders while the world is drawn, so wait until they are done.
+			PENDING.add(new Pending(model, player.getSkin().texture(), new Matrix4f(RenderSystem.getModelViewMatrix()),
+					new Matrix4f(RenderSystem.getProjectionMatrix()), 0.008F + 0.022F * motion, motion,
+					Math.max(solid, sharp * 0.22F), damage));
+			return;
+		}
 		if (Shaderpacks.inUse()) {
 			// Shader packs replace custom shaders, so draw a faint rippling ghost they understand.
 			int alpha = Math.max(30, (int) (255 * Math.max(solid, 0.12F + 0.1F * motion + 0.2F * sharp + 0.4F * damage)));

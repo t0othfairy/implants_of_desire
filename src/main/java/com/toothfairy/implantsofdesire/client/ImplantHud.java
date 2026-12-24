@@ -37,6 +37,14 @@ final class ImplantHud {
 				graphics.fill(width - i * 3 - 3, i * 3 + 3, width - i * 3, height - i * 3 - 3, color);
 			}
 		}
+		int wait = ClientState.cooldownSeconds(client.player.getUUID());
+		if (wait > 0 && ClientState.slots(client.player.getUUID()).contains("archon_accelerator")) {
+			graphics.drawString(client.font, Component.translatable("message.implants_of_desire.archon_cooldown", wait),
+					6, height - 24, 0xFFC06068);
+		}
+		if (ClientState.silent(client.player.getUUID())) {
+			graphics.drawString(client.font, Component.translatable("hud.implants_of_desire.silent"), 6, height - 36, 0xFF909090);
+		}
 		if (ClientState.camo(client.player.getUUID())) {
 			graphics.drawString(client.font, Component.translatable("hud.implants_of_desire.camo"), 6, height - 12, 0xFF8FE8E0);
 		}

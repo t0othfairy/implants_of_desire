@@ -62,6 +62,24 @@ final class ModelCapture extends SinkConsumer {
 		return data.size() < 8;
 	}
 
+	/** Like draw, but only the horizontal slice between the two heights. */
+	void drawSlice(VertexConsumer out, double dx, double dz, int color, float from, float to) {
+		for (int i = 0; i + 31 < data.size(); i += 32) {
+			float height = data.getFloat(i + 1);
+			if (height < from || height > to) {
+				continue;
+			}
+			for (int v = i; v < i + 32; v += 8) {
+				out.addVertex((float) (data.getFloat(v) + dx), data.getFloat(v + 1), (float) (data.getFloat(v + 2) + dz))
+						.setColor(color)
+						.setUv(data.getFloat(v + 3), data.getFloat(v + 4))
+						.setOverlay(OverlayTexture.NO_OVERLAY)
+						.setLight(15728880)
+						.setNormal(data.getFloat(v + 5), data.getFloat(v + 6), data.getFloat(v + 7));
+			}
+		}
+	}
+
 	/** Writes the model again, moved by (dx, dy, dz) and with its surface rippling by the given amount. */
 	void draw(VertexConsumer out, double dx, double dy, double dz, int color, float ripple, float time) {
 		for (int i = 0; i + 7 < data.size(); i += 8) {

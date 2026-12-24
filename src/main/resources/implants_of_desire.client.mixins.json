@@ -9,7 +9,8 @@
     "InventoryScreenMixin",
     "ClientLevelMixin",
     "LevelRendererMixin",
-    "EntityTurnMixin"
+    "EntityTurnMixin",
+    "GameRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

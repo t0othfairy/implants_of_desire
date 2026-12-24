@@ -4,6 +4,8 @@ import com.toothfairy.implantsofdesire.ImplantChairBlock;
 import com.toothfairy.implantsofdesire.ImplantsOfDesire;
 import com.toothfairy.implantsofdesire.Network;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import com.toothfairy.implantsofdesire.Social;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -43,6 +45,15 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 			}
 		});
 		CamoRenderer.register();
+		ClientTickEvents.END_CLIENT_TICK.register(client -> ClientState.tickClock());
+		ClientPlayNetworking.registerGlobalReceiver(Network.Deflect.TYPE, (payload, context) -> ClientState.deflect(payload));
+		ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
+			if (clicks > 0 && !player.isSpectator()
+					&& ClientState.slots(player.getUUID()).contains(ImplantsOfDesire.ARCHON.implantId)) {
+				ClientPlayNetworking.send(new Network.Use(Social.DEFLECT));
+			}
+			return false;
+		});
 		ClientPlayNetworking.registerGlobalReceiver(Network.Archon.TYPE, (payload, context) -> ClientState.archon(payload));
 		WorldRenderEvents.AFTER_ENTITIES.register(ArchonTrail::render);
 		ClientPlayNetworking.registerGlobalReceiver(Network.Social.TYPE, (payload, context) -> ClientState.social(payload));

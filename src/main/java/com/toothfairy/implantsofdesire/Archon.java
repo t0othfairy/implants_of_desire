@@ -2,8 +2,16 @@ package com.toothfairy.implantsofdesire;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
+import com.mojang.serialization.Codec;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
@@ -31,12 +39,73 @@ public final class Archon {
 	private static final Map<UUID, Integer> ACTIVE = new HashMap<>();
 	private static final Map<UUID, ServerPlayer> USERS = new HashMap<>();
 
+	private static final int COOLDOWN = 600;
+	private static final float DEFLECT_HEAT = 10.0F;
+	/** Game time at which the accelerator works again. */
+	private static AttachmentType<Long> ready;
+	/** Knocked away projectiles fly in normal time. */
+	private static final Map<Entity, Boolean> DEFLECTED = new WeakHashMap<>();
+
+	static void register() {
+		ready = AttachmentRegistry.<Long>builder().persistent(Codec.LONG).copyOnDeath()
+				.buildAndRegister(ImplantsOfDesire.id("archon_ready"));
+	}
+
+	static int cooldownSeconds(ServerPlayer player) {
+		long left = player.getAttachedOrElse(ready, 0L) - player.server.overworld().getGameTime();
+		return left <= 0 ? 0 : (int) ((left + 19) / 20);
+	}
+
+	static void deflect(ServerPlayer player) {
+		ImplantData data = ImplantLogic.get(player);
+		if (!data.slots().contains(ImplantLogic.ARCHON) || data.heat() + DEFLECT_HEAT > Stats.maxHeat(data.slots())
+				|| !ACTIVE.containsKey(player.getUUID()) && cooldownSeconds(player) > 0) {
+			return;
+		}
+		Vec3 eye = player.getEyePosition();
+		Vec3 look = player.getLookAngle();
+		List<Integer> hit = new ArrayList<>();
+		for (Projectile projectile : player.level().getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(8.0))) {
+			Vec3 velocity = projectile.getDeltaMovement();
+			Vec3 relative = projectile.position().subtract(eye);
+			// Skip arrows stuck in blocks and the user's own shots flying away.
+			if (velocity.lengthSqr() < 0.01 || projectile.getOwner() == player && velocity.dot(relative) > 0) {
+				continue;
+			}
+			// Also count where it is about to be, so that fast arrows can be caught.
+			double closest = Double.MAX_VALUE;
+			for (int i = 0; i <= 4; i++) {
+				closest = Math.min(closest, relative.add(velocity.scale(i * 0.5)).length());
+			}
+			if (closest > 4.0 || relative.normalize().dot(look) < 0 && closest > 2.0) {
+				continue;
+			}
+			double speed = Math.min(4.5, Math.max(2.5, velocity.length() * 1.6));
+			projectile.setOwner(player);
+			projectile.setDeltaMovement(look.scale(speed));
+			projectile.hasImpulse = true;
+			projectile.hurtMarked = true;
+			DEFLECTED.put(projectile, true);
+			hit.add(projectile.getId());
+		}
+		if (hit.isEmpty()) {
+			return;
+		}
+		ImplantLogic.set(player, data.withHeat(data.heat() + DEFLECT_HEAT,
+				Math.max(data.coolDelay(), 60 + player.getRandom().nextInt(61))));
+		for (ServerPlayer watcher : PlayerLookup.all(player.server)) {
+			ServerPlayNetworking.send(watcher, new Network.Deflect(player.getUUID(), hit));
+		}
+		player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 1.6F);
+	}
+
 	static boolean activate(ServerPlayer player) {
 		ImplantData data = ImplantLogic.get(player);
 		if (!data.slots().contains(ImplantLogic.ARCHON) || ACTIVE.containsKey(player.getUUID())
-				|| data.heat() + HEAT > Stats.maxHeat(data.slots())) {
+				|| data.heat() + HEAT > Stats.maxHeat(data.slots()) || cooldownSeconds(player) > 0) {
 			return false;
 		}
+		player.setAttached(ready, player.server.overworld().getGameTime() + DURATION + COOLDOWN);
 		ACTIVE.put(player.getUUID(), DURATION);
 		USERS.put(player.getUUID(), player);
 		// Cooling starts 3 to 6 seconds after the effect ends.
@@ -48,7 +117,7 @@ public final class Archon {
 
 	/** Should this entity skip the current tick. Players are slowed with attributes instead. */
 	public static boolean slowed(Entity entity) {
-		if (ACTIVE.isEmpty() || entity instanceof Player) {
+		if (ACTIVE.isEmpty() || entity instanceof Player || DEFLECTED.containsKey(entity)) {
 			return false;
 		}
 		boolean near = false;

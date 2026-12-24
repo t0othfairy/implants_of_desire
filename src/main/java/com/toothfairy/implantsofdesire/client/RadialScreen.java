@@ -25,7 +25,7 @@ public class RadialScreen extends Screen {
 
 	static List<ImplantItem> installed(UUID player) {
 		List<String> slots = ClientState.slots(player);
-		return Stream.of(ImplantsOfDesire.CAMO, ImplantsOfDesire.ARCHON)
+		return Stream.of(ImplantsOfDesire.CAMO, ImplantsOfDesire.ARCHON, ImplantsOfDesire.SILENT)
 				.filter(implant -> slots.contains(implant.implantId)).toList();
 	}
 
@@ -90,7 +90,9 @@ public class RadialScreen extends Screen {
 		if (index < 0) {
 			return;
 		}
-		int action = items.get(index) == ImplantsOfDesire.CAMO ? Social.TOGGLE_CAMO : Social.ARCHON;
+		ImplantItem chosen = items.get(index);
+		int action = chosen == ImplantsOfDesire.CAMO ? Social.TOGGLE_CAMO
+				: chosen == ImplantsOfDesire.SILENT ? Social.SILENT : Social.ARCHON;
 		ClientPlayNetworking.send(new Network.Use(action));
 		onClose();
 	}

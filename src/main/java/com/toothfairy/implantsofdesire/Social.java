@@ -14,13 +14,17 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 public final class Social {
 	public static final int TOGGLE_CAMO = 0;
 	public static final int ARCHON = 1;
+	public static final int SILENT = 2;
+	public static final int DEFLECT = 3;
 	/** Mobs notice a camouflaged player only this close. */
 	private static final double NOTICE_DISTANCE = 3.0;
 
 	static final Set<UUID> CAMO = new HashSet<>();
+	static final Set<UUID> PANELS = new HashSet<>();
 
 	static Network.Social packet(ServerPlayer player) {
-		return new Network.Social(player.getUUID(), CAMO.contains(player.getUUID()));
+		return new Network.Social(player.getUUID(), CAMO.contains(player.getUUID()),
+				PANELS.contains(player.getUUID()));
 	}
 
 	static void sync(ServerPlayer player) {
@@ -39,7 +43,23 @@ public final class Social {
 		}
 		if (request.action() == ARCHON) {
 			if (!Archon.activate(player)) {
-				player.displayClientMessage(Component.translatable("message.implants_of_desire.archon_overheat"), true);
+				int wait = Archon.cooldownSeconds(player);
+				player.displayClientMessage(wait > 0
+						? Component.translatable("message.implants_of_desire.archon_cooldown", wait)
+						: Component.translatable("message.implants_of_desire.archon_overheat"), true);
+			}
+		} else if (request.action() == DEFLECT) {
+			Archon.deflect(player);
+		} else if (request.action() == SILENT) {
+			if (PANELS.contains(player.getUUID())) {
+				silentOff(player);
+				return;
+			}
+			ImplantData data = ImplantLogic.get(player);
+			if (data.slots().contains(ImplantLogic.SILENT) && data.heat() + 1.0F < Stats.maxHeat(data.slots())) {
+				PANELS.add(player.getUUID());
+				camoSound(player);
+				sync(player);
 			}
 		} else if (request.action() == TOGGLE_CAMO) {
 			if (CAMO.contains(player.getUUID())) {
@@ -68,6 +88,15 @@ public final class Social {
 
 	private static void camoSound(ServerPlayer player) {
 		player.level().playSound(null, player.blockPosition(), ImplantsOfDesire.CAMO_SOUND, SoundSource.PLAYERS, 0.8F, 1.0F);
+	}
+
+	static void silentOff(ServerPlayer player) {
+		if (PANELS.remove(player.getUUID())) {
+			ImplantData data = ImplantLogic.get(player);
+			ImplantLogic.set(player, data.withHeat(data.heat(), 60 + player.getRandom().nextInt(61)));
+			camoSound(player);
+			sync(player);
+		}
 	}
 
 	static void camoOff(ServerPlayer player) {

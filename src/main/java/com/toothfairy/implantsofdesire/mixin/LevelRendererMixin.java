@@ -1,6 +1,5 @@
 package com.toothfairy.implantsofdesire.mixin;
 
-import com.toothfairy.implantsofdesire.Archon;
 import com.toothfairy.implantsofdesire.client.ClientState;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.world.entity.Entity;
@@ -14,9 +13,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class LevelRendererMixin {
 	@ModifyVariable(method = "renderEntity", at = @At("HEAD"), argsOnly = true, ordinal = 0)
 	private float implants$slow(float partialTick, Entity entity) {
-		if (!(entity instanceof Player) && ClientState.slowed(entity)) {
-			return (entity.level().getGameTime() % Archon.SLOWDOWN + partialTick) / Archon.SLOWDOWN;
-		}
-		return partialTick;
+		return entity instanceof Player ? partialTick : ClientState.stretch(entity, partialTick);
 	}
 }

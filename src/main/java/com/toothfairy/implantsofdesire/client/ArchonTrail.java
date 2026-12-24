@@ -33,6 +33,27 @@ final class ArchonTrail {
 		TRAILS.clear();
 	}
 
+	/** While deflecting, copies flicker inside the body, as if it moved faster than time. */
+	private static void blur(WorldRenderContext context, Minecraft client, Vec3 camera, float partial) {
+		for (AbstractClientPlayer player : client.level.players()) {
+			float progress = ClientState.deflectProgress(player.getUUID());
+			if (progress < 0 || player == client.player && !context.camera().isDetached()) {
+				continue;
+			}
+			PlayerRenderer renderer = (PlayerRenderer) client.getEntityRenderDispatcher().getRenderer(player);
+			Vec3 at = player.getPosition(partial).subtract(camera);
+			ModelCapture model = ModelCapture.of(renderer, player, partial, new PoseStack(), 0, 0, 0);
+			Vec3 forward = Vec3.directionFromRotation(0, player.getViewYRot(partial));
+			Vec3 side = new Vec3(-forward.z, 0, forward.x);
+			int alpha = (int) (150 * (1.0F - progress));
+			for (int i = 1; i <= 3; i++) {
+				Vec3 shift = forward.scale(0.07 * i).add(side.scale(Math.sin(progress * 25 + i * 2) * 0.13));
+				model.draw(context.consumers().getBuffer(RenderType.entityTranslucent(player.getSkin().texture())),
+						at.x + shift.x, at.y, at.z + shift.z, alpha << 24 | (i == 2 ? 0x300306 : 0xB01018), 0, 0);
+			}
+		}
+	}
+
 	static void render(WorldRenderContext context) {
 		Minecraft client = Minecraft.getInstance();
 		if (client.level == null || context.consumers() == null) {
@@ -58,12 +79,13 @@ final class ArchonTrail {
 					trail.copies.poll();
 				}
 			}
-			if (!active && now - trail.removed > 90) {
+			if (!active && now - trail.removed > 45) {
 				trail.copies.poll();
 				trail.removed = now;
 			}
 		}
 		Vec3 camera = context.camera().getPosition();
+		blur(context, client, camera, partial);
 		for (Trail trail : TRAILS.values()) {
 			for (Copy copy : trail.copies) {
 				Vec3 at = copy.position().subtract(camera);

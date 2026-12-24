@@ -38,6 +38,7 @@ public final class ImplantLogic {
 	public static final String CAMO = "optical_camo";
 	public static final String EYES = "cyber_eyes";
 	public static final String ARCHON = "archon_accelerator";
+	public static final String SILENT = "silent_panel";
 	private static final float DODGE_HEAT = 4.0F;
 	private static final float DODGE_CHANCE = 0.85F;
 	private static final float PSYCHOSIS_FAIL_CHANCE = 0.05F;
@@ -59,12 +60,15 @@ public final class ImplantLogic {
 		PayloadTypeRegistry.playS2C().register(Network.Social.TYPE, Network.Social.CODEC);
 		PayloadTypeRegistry.playS2C().register(Network.Disrupt.TYPE, Network.Disrupt.CODEC);
 		PayloadTypeRegistry.playC2S().register(Network.Use.TYPE, Network.Use.CODEC);
+		Archon.register();
+		PayloadTypeRegistry.playS2C().register(Network.Deflect.TYPE, Network.Deflect.CODEC);
 		PayloadTypeRegistry.playS2C().register(Network.Archon.TYPE, Network.Archon.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Network.Use.TYPE,
 				(payload, context) -> Social.action(context.player(), payload));
 		ServerTickEvents.END_SERVER_TICK.register(Archon::tick);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			Social.CAMO.remove(handler.player.getUUID());
+			Social.PANELS.remove(handler.player.getUUID());
 			Archon.stop(server, handler.player.getUUID());
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
@@ -99,6 +103,7 @@ public final class ImplantLogic {
 			}
 			broadcast(player, state(player));
 			Social.CAMO.remove(player.getUUID());
+			Social.PANELS.remove(player.getUUID());
 			Social.sync(player);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(ImplantLogic::cool));
@@ -181,17 +186,29 @@ public final class ImplantLogic {
 
 	private static void cool(ServerPlayer player) {
 		ImplantData current = get(player);
-		if (Social.CAMO.contains(player.getUUID())) {
-			float heat = Math.min(Stats.maxHeat(current.slots()), current.heat() + 3.0F / 20.0F);
+		boolean camo = Social.CAMO.contains(player.getUUID());
+		boolean silent = Social.PANELS.contains(player.getUUID());
+		if (camo && !current.slots().contains(CAMO)) {
+			Social.camoOff(player);
+			return;
+		}
+		if (silent && !current.slots().contains(SILENT)) {
+			Social.silentOff(player);
+			return;
+		}
+		if (camo || silent) {
+			// Camouflage costs 3 heat a second, the face panel 1 heat every 3 seconds.
+			float gain = (camo ? 3.0F / 20.0F : 0.0F) + (silent ? 1.0F / 60.0F : 0.0F);
+			float heat = Math.min(Stats.maxHeat(current.slots()), current.heat() + gain);
 			player.setAttached(data, current.withHeat(heat, 0));
 			if ((int) Math.ceil(heat) != (int) Math.ceil(current.heat())) {
 				broadcast(player, state(player));
 			}
-			if (!current.slots().contains(CAMO)) {
+			if (heat >= Stats.maxHeat(current.slots())) {
+				player.displayClientMessage(Component.translatable(camo ? "message.implants_of_desire.overheat"
+						: "message.implants_of_desire.silent_overheat"), true);
 				Social.camoOff(player);
-			} else if (heat >= Stats.maxHeat(current.slots())) {
-				player.displayClientMessage(Component.translatable("message.implants_of_desire.overheat"), true);
-				Social.camoOff(player);
+				Social.silentOff(player);
 			}
 			return;
 		}
