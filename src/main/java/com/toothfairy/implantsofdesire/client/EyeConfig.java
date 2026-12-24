@@ -9,21 +9,40 @@ import net.fabricmc.loader.api.FabricLoader;
 /** Which of the 8x8 face pixels are eyes, one bit per pixel. */
 final class EyeConfig {
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("implants_of_desire_eyes.txt");
+	/** Pixels that only matter for calls. */
+	private static final Path CALLS = FabricLoader.getInstance().getConfigDir().resolve("implants_of_desire_call_eyes.txt");
 
+	/** The pixels of the eyes themselves. */
 	static long load() {
+		return read(FILE);
+	}
+
+	static void save(long mask) {
+		write(FILE, mask);
+	}
+
+	static long loadCalls() {
+		return read(CALLS);
+	}
+
+	static void saveCalls(long mask) {
+		write(CALLS, mask);
+	}
+
+	private static long read(Path file) {
 		try {
-			return Files.exists(FILE) ? Long.parseUnsignedLong(Files.readString(FILE).trim(), 16) : 0L;
+			return Files.exists(file) ? Long.parseUnsignedLong(Files.readString(file).trim(), 16) : 0L;
 		} catch (IOException | NumberFormatException e) {
-			ImplantsOfDesire.LOGGER.warn("Cannot read {}", FILE, e);
+			ImplantsOfDesire.LOGGER.warn("Cannot read {}", file, e);
 			return 0L;
 		}
 	}
 
-	static void save(long mask) {
+	private static void write(Path file, long mask) {
 		try {
-			Files.writeString(FILE, Long.toHexString(mask));
+			Files.writeString(file, Long.toHexString(mask));
 		} catch (IOException e) {
-			ImplantsOfDesire.LOGGER.warn("Cannot save {}", FILE, e);
+			ImplantsOfDesire.LOGGER.warn("Cannot save {}", file, e);
 		}
 	}
 }

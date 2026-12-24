@@ -20,6 +20,7 @@ final class ImplantHud {
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 
+		Jumps.renderCharge(graphics);
 		PsychosisGlitch.render(graphics, ClientState.humanity(client.player.getUUID()));
 		float dodge = ClientState.dodgeProgress(client.player.getUUID());
 		if (dodge >= 0) {
@@ -58,13 +59,13 @@ final class ImplantHud {
 			return;
 		}
 		float max = Stats.maxHeat(ClientState.slots(client.player.getUUID()));
-		float fill = Mth.clamp(heat / max, 0.0F, 1.0F);
-		int x = width - 100;
+		int x = width - 106;
 		int y = height - 14;
-		graphics.fill(x - 1, y - 1, x + 91, y + 7, 0xC0000000);
-		graphics.fill(x, y, x + Math.round(90 * fill), y + 6, 0xFF000000 | Mth.hsvToRgb((1.0F - fill) / 3.0F, 1.0F, 1.0F));
+		// Each bar has its own colour, from green on the left to red on the right.
+		Bars.draw(graphics, x, y, 100, 10, 20, heat / max,
+				i -> 0xFF000000 | Mth.hsvToRgb((1.0F - i / 19.0F) / 3.0F, 1.0F, 1.0F));
 		graphics.drawString(client.font, Component.translatable("hud.implants_of_desire.heat").append(" " + heat + "/" + (int) max),
-				x, y - 11, 0xFFFFFFFF);
+				x, y - 11, 0xFFFF8090);
 	}
 
 	/** Soft red edges and thin speed lines, visible in first person. */

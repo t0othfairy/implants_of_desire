@@ -13,5 +13,10 @@
     "sounds": [
       "implants_of_desire:archon"
     ]
+  },
+  "second_heart": {
+    "sounds": [
+      "implants_of_desire:second_heart"
+    ]
   }
 }

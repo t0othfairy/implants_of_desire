@@ -42,14 +42,15 @@ public final class Stats {
 				cost += implant.cost;
 			}
 		}
-		return 100 - cost;
+		return Math.min(100, 100 - cost);
 	}
 
 	public static float maxHeat(List<String> slots) {
-		return slots.contains(ImplantLogic.RADIATOR) ? 110.0F : 100.0F;
+		return 100.0F + (slots.contains(ImplantLogic.RADIATOR) ? 10.0F : 0.0F)
+				+ (slots.contains("jotun_blood") ? 40.0F : 0.0F);
 	}
 
 	public static float coolingPerSecond(List<String> slots) {
-		return slots.contains(ImplantLogic.RADIATOR) ? 4.0F : 2.0F;
+		return (slots.contains(ImplantLogic.RADIATOR) ? 4.0F : 2.0F) + (slots.contains("jotun_blood") ? 5.0F : 0.0F);
 	}
 }

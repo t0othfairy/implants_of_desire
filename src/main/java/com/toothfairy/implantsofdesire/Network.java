@@ -123,6 +123,20 @@ public final class Network {
 		}
 	}
 
+	/** The client used a leg implant to jump. */
+	public record Jump(int kind) implements CustomPacketPayload {
+		public static final int LEAP = 0;
+		public static final int DOUBLE = 1;
+		public static final Type<Jump> TYPE = new Type<>(ImplantsOfDesire.id("jump"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Jump> CODEC =
+				StreamCodec.composite(ByteBufCodecs.VAR_INT, Jump::kind, Jump::new);
+
+		@Override
+		public Type<Jump> type() {
+			return TYPE;
+		}
+	}
+
 	/** inventorySlot -1 removes the implant from the slot. */
 	public record Install(BlockPos chair, int slot, int inventorySlot) implements CustomPacketPayload {
 		public static final Type<Install> TYPE = new Type<>(ImplantsOfDesire.id("install"));

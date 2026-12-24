@@ -38,7 +38,8 @@ public class ImplantItem extends Item {
 		lines.add(Component.translatable("tooltip.implants_of_desire.slot",
 				Component.translatable("part.implants_of_desire." + part.name().toLowerCase(Locale.ROOT)))
 				.withStyle(ChatFormatting.DARK_GRAY));
-		lines.add(Component.translatable("tooltip.implants_of_desire.humanity", cost).withStyle(ChatFormatting.DARK_GRAY));
+		lines.add(Component.translatable(cost < 0 ? "tooltip.implants_of_desire.humanity_bonus"
+				: "tooltip.implants_of_desire.humanity", Math.abs(cost)).withStyle(ChatFormatting.DARK_GRAY));
 		lines.add(Component.translatable("tooltip.implants_of_desire." + implantId).withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

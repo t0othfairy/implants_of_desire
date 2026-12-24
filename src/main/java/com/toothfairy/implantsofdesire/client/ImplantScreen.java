@@ -5,7 +5,6 @@ import com.toothfairy.implantsofdesire.ImplantsOfDesire;
 import com.toothfairy.implantsofdesire.Network;
 import com.toothfairy.implantsofdesire.PartType;
 import com.toothfairy.implantsofdesire.Stats;
-import net.minecraft.client.gui.components.Button;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -31,7 +30,7 @@ public class ImplantScreen extends Screen {
 	private BodyPart selected;
 	private float spin;
 	private boolean rotating;
-	private Button eyesButton;
+	private RedButton eyesButton;
 	private float scale;
 	private float left;
 	private float top;
@@ -61,8 +60,9 @@ public class ImplantScreen extends Screen {
 		top = (height - IMAGE_HEIGHT * scale) / 2.0F;
 		minecraft.getTextureManager().getTexture(BACKGROUND).setFilter(true, false);
 		// Drawn by hand in render(), otherwise the background image would cover it.
-		eyesButton = addWidget(Button.builder(Component.translatable("screen.implants_of_desire.eyes_button"),
-				button -> minecraft.setScreen(new EyeScreen(this))).bounds(4, height - 22, 80, 18).build());
+		eyesButton = addWidget(new RedButton(screenX(215), screenY(856), Math.max(48, Math.round(230 * scale)),
+				Math.max(14, Math.round(48 * scale)), Component.translatable("screen.implants_of_desire.eyes_button"),
+				button -> minecraft.setScreen(new EyeScreen(this))));
 	}
 
 	@Override
@@ -194,16 +194,14 @@ public class ImplantScreen extends Screen {
 			return;
 		}
 		int humanity = ClientState.humanity(minecraft.player.getUUID());
-		int x1 = screenX(640);
-		int x2 = screenX(1032);
-		int y1 = screenY(868);
-		int y2 = Math.max(y1 + 5, screenY(896));
-		graphics.fill(x1 - 1, y1 - 1, x2 + 1, y2 + 1, 0xFFFF2038);
-		graphics.fill(x1, y1, x2, y2, 0xFF12050A);
-		graphics.fill(x1, y1, x1 + (x2 - x1) * Math.max(0, humanity) / 100, y2,
-				humanity <= Stats.PSYCHOSIS_HUMANITY ? 0xFF8B0000 : 0xFFB01830);
+		int x = screenX(636);
+		int y = screenY(864);
+		int barWidth = screenX(1036) - x;
+		int barHeight = Math.max(12, screenY(904) - y);
+		int color = humanity <= Stats.PSYCHOSIS_HUMANITY ? 0xFF8B0000 : 0xFFD01C38;
+		Bars.draw(graphics, x, y, barWidth, barHeight, 25, humanity / 100.0F, i -> color);
 		graphics.drawCenteredString(font, Component.translatable("hud.implants_of_desire.humanity")
-				.append(" " + humanity + "/100"), (x1 + x2) / 2, (y1 + y2 - font.lineHeight) / 2 + 1, 0xFFFFFFFF);
+				.append(" " + humanity + "/100"), x + barWidth / 2, y + (barHeight - 8) / 2, 0xFFFFFFFF);
 	}
 
 	private void renderPlayer(GuiGraphics graphics) {

@@ -32,41 +32,43 @@ public class ImplantsOfDesire implements ModInitializer {
 	public static final ImplantItem RADIATOR =
 			new ImplantItem(ImplantLogic.RADIATOR, 2, PartType.SKIN, 6);
 
-
-
 	public static final ImplantItem CAMO =
 			new ImplantItem(ImplantLogic.CAMO, 4, PartType.SKIN, 18);
 	public static final ImplantItem EYES =
 			new ImplantItem(ImplantLogic.EYES, 1, PartType.FACE, 3);
 
-
-
 	public static final ImplantItem ARCHON =
 			new ImplantItem(ImplantLogic.ARCHON, 6, PartType.NERVOUS_SYSTEM, 35);
-
-
 
 	public static final ImplantItem SILENT =
 			new ImplantItem(ImplantLogic.SILENT, 6, PartType.FACE, 20);
 
-
-
 	public static final ImplantItem CHIP_SLOT =
 			new ImplantItem("chip_slot", 1, PartType.FRONTAL_LOBE, 2);
-
-
 
 	public static final ImplantItem ACCELERATOR =
 			new ImplantItem("emergency_accelerator", 1, PartType.CIRCULATORY_SYSTEM, 5);
 	public static final ImplantItem JOINTS = new ImplantItem("bionic_joints", 2, PartType.SKELETON, 7);
 	public static final ImplantItem BONES = new ImplantItem("titanium_bones", 1, PartType.SKELETON, 5);
 
-	public static final Map<String, ImplantItem> IMPLANTS = Map.of(
-			SIXTH_SENSE.implantId, SIXTH_SENSE, RADIATOR.implantId, RADIATOR,
-			CAMO.implantId, CAMO, EYES.implantId, EYES, ARCHON.implantId, ARCHON,
-			SILENT.implantId, SILENT,
-			CHIP_SLOT.implantId, CHIP_SLOT,
-			ACCELERATOR.implantId, ACCELERATOR, JOINTS.implantId, JOINTS, BONES.implantId, BONES);
+	public static final ImplantItem SECOND_HEART = new ImplantItem("second_heart", 4, PartType.CIRCULATORY_SYSTEM, 30);
+	public static final ImplantItem JOTUN = new ImplantItem("jotun_blood", 6, PartType.CIRCULATORY_SYSTEM, 20);
+	public static final ImplantItem ANKLES = new ImplantItem("reinforced_ankles", 1, PartType.LEGS, 5);
+	public static final ImplantItem TENDONS = new ImplantItem("reinforced_tendons", 2, PartType.LEGS, 8);
+	public static final ImplantItem HARMONIZER = new ImplantItem("neural_harmonizer", 4, PartType.NERVOUS_SYSTEM, -40);
+
+	public static final Map<String, ImplantItem> IMPLANTS = index(SIXTH_SENSE, RADIATOR, CAMO, EYES, ARCHON, SILENT,
+			CHIP_SLOT, ACCELERATOR, JOINTS, BONES, SECOND_HEART, JOTUN, ANKLES, TENDONS, HARMONIZER);
+
+	private static Map<String, ImplantItem> index(ImplantItem... implants) {
+		Map<String, ImplantItem> map = new java.util.LinkedHashMap<>();
+		for (ImplantItem implant : implants) {
+			map.put(implant.implantId, implant);
+		}
+		return map;
+	}
+
+	public static final SoundEvent HEART_SOUND = SoundEvent.createVariableRangeEvent(id("second_heart"));
 
 	public static final SoundEvent ARCHON_SOUND = SoundEvent.createVariableRangeEvent(id("archon"));
 	public static final SoundEvent DODGE_SOUND = SoundEvent.createVariableRangeEvent(id("dodge"));
@@ -94,22 +96,12 @@ public class ImplantsOfDesire implements ModInitializer {
 				new BlockItem(IMPLANT_CHAIR, new Item.Properties()));
 
 		IMPLANTS.forEach((name, implant) -> Registry.register(BuiltInRegistries.ITEM, id(name), implant));
-		tab("implants", SIXTH_SENSE, output -> {
-			output.accept(SIXTH_SENSE);
-			output.accept(RADIATOR);
-			output.accept(CAMO);
-			output.accept(EYES);
-			output.accept(ARCHON);
-			output.accept(SILENT);
-			output.accept(CHIP_SLOT);
-			output.accept(ACCELERATOR);
-			output.accept(JOINTS);
-			output.accept(BONES);
-		});
+		tab("implants", SIXTH_SENSE, output -> IMPLANTS.values().forEach(output::accept));
 		tab("blocks", item, output -> output.accept(item));
 		Registry.register(BuiltInRegistries.SOUND_EVENT, id("dodge"), DODGE_SOUND);
 		Registry.register(BuiltInRegistries.SOUND_EVENT, id("camo"), CAMO_SOUND);
 		Registry.register(BuiltInRegistries.SOUND_EVENT, id("archon"), ARCHON_SOUND);
+		Registry.register(BuiltInRegistries.SOUND_EVENT, id("second_heart"), HEART_SOUND);
 		ImplantLogic.register();
 	}
 }

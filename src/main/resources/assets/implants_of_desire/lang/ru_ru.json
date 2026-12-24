@@ -71,5 +71,20 @@
   "item.implants_of_desire.bionic_joints": "Бионические суставы",
   "tooltip.implants_of_desire.bionic_joints": "Урон от падения меньше на 20%",
   "item.implants_of_desire.titanium_bones": "Титановые кости",
-  "tooltip.implants_of_desire.titanium_bones": "+2 защиты даже без брони. Основа для бионических рук и ног"
+  "tooltip.implants_of_desire.titanium_bones": "+2 защиты даже без брони. Основа для бионических рук и ног",
+  "item.implants_of_desire.second_heart": "Второе сердце",
+  "tooltip.implants_of_desire.second_heart": "Когда здоровье иссякает, восстанавливает всё. Перезарядка 300 с",
+  "item.implants_of_desire.jotun_blood": "Кровь ётуна",
+  "tooltip.implants_of_desire.jotun_blood": "Порог тепла +40, остывание быстрее на 5/с",
+  "item.implants_of_desire.reinforced_ankles": "Укреплённые лодыжки",
+  "tooltip.implants_of_desire.reinforced_ankles": "Зажмите прыжок и отпустите: прыжок на 3 блока без урона",
+  "item.implants_of_desire.reinforced_tendons": "Укреплённые сухожилия",
+  "tooltip.implants_of_desire.reinforced_tendons": "Двойной прыжок. Без урона при падении до 5 блоков",
+  "item.implants_of_desire.neural_harmonizer": "Нейронный гармонизатор",
+  "tooltip.implants_of_desire.neural_harmonizer": "Возвращает 40 очков человечности (не выше 100)",
+  "tooltip.implants_of_desire.humanity_bonus": "Человечность: +%s",
+  "message.implants_of_desire.second_heart": "Второе сердце запущено. Перезарядка 300 с",
+  "screen.implants_of_desire.tab_eyes": "Глаза",
+  "screen.implants_of_desire.tab_calls": "Звонки",
+  "screen.implants_of_desire.calls_hint": "Пиксели, которые мигают при звонках"
 }

@@ -12,7 +12,8 @@
     "EntityTurnMixin",
     "GameRendererMixin",
     "MinecraftAccessor",
-    "ContainerScreenAccessor"
+    "ContainerScreenAccessor",
+    "KeyboardInputMixin"
   ],
   "injectors": {
     "defaultRequire": 1
