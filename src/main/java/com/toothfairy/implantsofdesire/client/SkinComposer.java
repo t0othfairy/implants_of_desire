@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Paints implant textures over a player's skin. */
 public final class SkinComposer {
-	private static final List<String> TEXTURED = List.of("sixth_sense_stimulator", "radiator_plate", "archon_accelerator");
+	private static final List<String> TEXTURED = List.of("sixth_sense_stimulator", "radiator_plate", "archon_accelerator", "chip_slot");
 	private static final Map<String, ResourceLocation> CACHE = new HashMap<>();
 	/** Base layer areas {x, y, width, height} and the offset to their outer layer. */
 	private static final int[][] LAYERS = {

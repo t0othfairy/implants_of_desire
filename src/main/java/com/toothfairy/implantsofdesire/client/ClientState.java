@@ -146,6 +146,11 @@ public final class ClientState {
 		return (int) Math.max(0, (end - level.getGameTime() + 19) / 20);
 	}
 
+	static long eyes(UUID player) {
+		Network.Social packet = SOCIAL.get(player);
+		return packet == null ? 0L : packet.eyes();
+	}
+
 	static boolean silent(UUID player) {
 		Network.Social packet = SOCIAL.get(player);
 		return packet != null && packet.silent();

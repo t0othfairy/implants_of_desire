@@ -88,6 +88,10 @@ public class EyeScreen extends Screen {
 	@Override
 	public void onClose() {
 		EyeConfig.save(mask);
+		if (minecraft.getConnection() != null) {
+			net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+					new com.toothfairy.implantsofdesire.Network.Eyes(mask));
+		}
 		minecraft.setScreen(parent);
 	}
 

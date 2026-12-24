@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -80,14 +81,22 @@ public final class Archon {
 			if (closest > 4.0 || relative.normalize().dot(look) < 0 && closest > 2.0) {
 				continue;
 			}
-			double speed = Math.min(4.5, Math.max(2.5, velocity.length() * 1.6));
-			projectile.setOwner(player);
-			projectile.setDeltaMovement(look.scale(speed));
-			projectile.hasImpulse = true;
-			projectile.hurtMarked = true;
-			DEFLECTED.put(projectile, true);
-			hit.add(projectile.getId());
+			launch(player, projectile, hit);
 		}
+		launched(player, data, hit);
+	}
+
+	private static void launch(ServerPlayer player, Projectile projectile, List<Integer> hit) {
+		double speed = Math.min(4.5, Math.max(2.5, projectile.getDeltaMovement().length() * 1.6));
+		projectile.setOwner(player);
+		projectile.setDeltaMovement(player.getLookAngle().scale(speed));
+		projectile.hasImpulse = true;
+		projectile.hurtMarked = true;
+		DEFLECTED.put(projectile, true);
+		hit.add(projectile.getId());
+	}
+
+	private static void launched(ServerPlayer player, ImplantData data, List<Integer> hit) {
 		if (hit.isEmpty()) {
 			return;
 		}
@@ -97,6 +106,30 @@ public final class Archon {
 			ServerPlayNetworking.send(watcher, new Network.Deflect(player.getUUID(), hit));
 		}
 		player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 1.6F);
+	}
+
+	/** Without any click: knock away what is about to hit the user. It does not start the cooldown. */
+	private static void guard(ServerPlayer player) {
+		ImplantData data = ImplantLogic.get(player);
+		if (player.isSpectator() || !player.isAlive() || !data.slots().contains(ImplantLogic.ARCHON)
+				|| data.heat() + DEFLECT_HEAT > Stats.maxHeat(data.slots())
+				|| !ACTIVE.containsKey(player.getUUID()) && cooldownSeconds(player) > 0) {
+			return;
+		}
+		AABB body = player.getBoundingBox().inflate(0.6);
+		List<Integer> hit = new ArrayList<>();
+		for (Projectile projectile : player.level().getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(12.0))) {
+			Vec3 velocity = projectile.getDeltaMovement();
+			if (velocity.lengthSqr() < 0.01 || projectile.getOwner() == player || DEFLECTED.containsKey(projectile)) {
+				continue;
+			}
+			Vec3 from = projectile.position();
+			// Where it will be in the next three ticks.
+			if (body.contains(from) || body.clip(from, from.add(velocity.scale(3.0))).isPresent()) {
+				launch(player, projectile, hit);
+			}
+		}
+		launched(player, data, hit);
 	}
 
 	static boolean activate(ServerPlayer player) {
@@ -144,6 +177,7 @@ public final class Archon {
 	}
 
 	static void tick(MinecraftServer server) {
+		server.getPlayerList().getPlayers().forEach(Archon::guard);
 		for (UUID id : new ArrayList<>(ACTIVE.keySet())) {
 			ServerPlayer user = server.getPlayerList().getPlayer(id);
 			int left = ACTIVE.get(id) - 1;

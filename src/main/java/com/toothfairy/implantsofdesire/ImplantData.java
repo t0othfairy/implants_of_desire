@@ -8,13 +8,14 @@ import java.util.List;
 
 /** Everything saved for a player. Empty slots are empty strings. */
 public record ImplantData(List<String> slots, float heat, int coolDelay, int humanityOverride) {
-	public static final ImplantData EMPTY = new ImplantData(Collections.nCopies(PartType.TOTAL, ""), 0.0F, 0, -1);
+	public static final int NO_OVERRIDE = 1000;
+	public static final ImplantData EMPTY = new ImplantData(Collections.nCopies(PartType.TOTAL, ""), 0.0F, 0, ImplantData.NO_OVERRIDE);
 
 	public static final Codec<ImplantData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.STRING.listOf().fieldOf("slots").forGetter(ImplantData::slots),
 			Codec.FLOAT.fieldOf("heat").forGetter(ImplantData::heat),
 			Codec.INT.fieldOf("cool_delay").forGetter(ImplantData::coolDelay),
-			Codec.INT.optionalFieldOf("humanity_override", -1).forGetter(ImplantData::humanityOverride)
+			Codec.INT.optionalFieldOf("humanity_override", ImplantData.NO_OVERRIDE).forGetter(ImplantData::humanityOverride)
 	).apply(instance, ImplantData::new));
 
 	public ImplantData withSlot(int slot, String implant) {
@@ -36,7 +37,7 @@ public record ImplantData(List<String> slots, float heat, int coolDelay, int hum
 
 	/** The test command can set humanity directly. */
 	public int humanity() {
-		return humanityOverride >= 0 ? humanityOverride : Stats.humanity(slots);
+		return humanityOverride != NO_OVERRIDE ? humanityOverride : Stats.humanity(slots);
 	}
 
 	public String slot(int slot) {

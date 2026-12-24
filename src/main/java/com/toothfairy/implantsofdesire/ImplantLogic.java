@@ -5,6 +5,8 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.LivingEntity;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -61,6 +63,12 @@ public final class ImplantLogic {
 		PayloadTypeRegistry.playS2C().register(Network.Disrupt.TYPE, Network.Disrupt.CODEC);
 		PayloadTypeRegistry.playC2S().register(Network.Use.TYPE, Network.Use.CODEC);
 		Archon.register();
+		PayloadTypeRegistry.playS2C().register(Network.Mirage.TYPE, Network.Mirage.CODEC);
+		PayloadTypeRegistry.playC2S().register(Network.Eyes.TYPE, Network.Eyes.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(Network.Eyes.TYPE, (payload, context) -> {
+			Social.EYES.put(context.player().getUUID(), payload.mask());
+			Social.sync(context.player());
+		});
 		PayloadTypeRegistry.playS2C().register(Network.Deflect.TYPE, Network.Deflect.CODEC);
 		PayloadTypeRegistry.playS2C().register(Network.Archon.TYPE, Network.Archon.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Network.Use.TYPE,
@@ -116,8 +124,12 @@ public final class ImplantLogic {
 	private static void registerCommand() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("implants").requires(source -> source.hasPermission(2))
+						.then(Commands.literal("mirage").executes(c -> {
+							ServerPlayNetworking.send(c.getSource().getPlayerOrException(), Network.Mirage.INSTANCE);
+							return 1;
+						}))
 						.then(Commands.literal("humanity")
-								.then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+								.then(Commands.argument("value", IntegerArgumentType.integer(-100, 100))
 										.executes(context -> setHumanity(context.getSource().getPlayerOrException(),
 												IntegerArgumentType.getInteger(context, "value"))))
 								.then(Commands.literal("reset")
@@ -243,6 +255,12 @@ public final class ImplantLogic {
 		}
 		Entity direct = source.getDirectEntity();
 		Entity attacker = source.getEntity();
+		if (attacker instanceof LivingEntity shooter) {
+			String mod = BuiltInRegistries.ITEM.getKey(shooter.getMainHandItem().getItem()).getNamespace();
+			if (mod.equals("pointblank") || mod.equals("tacz")) {
+				return true;
+			}
+		}
 		return source.is(DamageTypeTags.IS_PROJECTILE) || source.is(DamageTypes.INDIRECT_MAGIC)
 				|| direct != null && attacker != null && direct != attacker;
 	}

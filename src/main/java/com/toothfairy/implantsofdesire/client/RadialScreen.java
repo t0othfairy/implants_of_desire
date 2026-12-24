@@ -9,6 +9,9 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.RenderType;
+import org.joml.Matrix4f;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -59,17 +62,19 @@ public class RadialScreen extends Screen {
 		int cx = width / 2;
 		int cy = height / 2;
 		int hover = hovered(mouseX, mouseY, items.size());
-		for (int x = -OUTER; x < OUTER; x += 2) {
-			for (int y = -OUTER; y < OUTER; y += 2) {
-				int distance = (x + 1) * (x + 1) + (y + 1) * (y + 1);
-				if (distance < INNER * INNER || distance > OUTER * OUTER) {
-					continue;
-				}
-				boolean on = hover >= 0 && sector(x + 1, y + 1, items.size()) == hover;
-				boolean edge = distance > (OUTER - 3) * (OUTER - 3);
-				graphics.fill(cx + x, cy + y, cx + x + 2, cy + y + 2, edge ? 0xFFFF2038 : on ? 0xC0701020 : 0xC012050A);
-			}
+		// The whole ring goes into one buffer; thousands of separate fills were very slow.
+		VertexConsumer out = graphics.bufferSource().getBuffer(RenderType.gui());
+		Matrix4f matrix = graphics.pose().last().pose();
+		int segments = 96;
+		for (int i = 0; i < segments; i++) {
+			double from = Math.PI * 2 * i / segments;
+			double to = Math.PI * 2 * (i + 1) / segments;
+			double middle = (from + to) / 2;
+			boolean on = hover >= 0 && sector(Math.sin(middle), -Math.cos(middle), items.size()) == hover;
+			arc(out, matrix, cx, cy, INNER, OUTER - 3, from, to, on ? 0xC0701020 : 0xC012050A);
+			arc(out, matrix, cx, cy, OUTER - 3, OUTER, from, to, 0xFFFF2038);
 		}
+		graphics.flush();
 		for (int i = 0; i < items.size(); i++) {
 			double angle = Math.PI * 2 * i / items.size();
 			int x = cx + (int) (Math.sin(angle) * (INNER + OUTER) / 2);
@@ -78,6 +83,15 @@ public class RadialScreen extends Screen {
 		}
 		if (hover >= 0) {
 			graphics.drawCenteredString(font, items.get(hover).getName(new ItemStack(items.get(hover))), cx, cy + OUTER + 8, 0xFFFFFFFF);
+		}
+	}
+
+	private static void arc(VertexConsumer out, Matrix4f matrix, int cx, int cy, int inner, int outer,
+			double from, double to, int color) {
+		double[][] corners = {{from, outer}, {from, inner}, {to, inner}, {to, outer}};
+		for (double[] corner : corners) {
+			out.addVertex(matrix, (float) (cx + Math.sin(corner[0]) * corner[1]), (float) (cy - Math.cos(corner[0]) * corner[1]), 0)
+					.setColor(color);
 		}
 	}
 

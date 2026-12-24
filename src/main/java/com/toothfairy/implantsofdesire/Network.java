@@ -36,12 +36,13 @@ public final class Network {
 		}
 	}
 
-	public record Social(UUID player, boolean camo, boolean silent) implements CustomPacketPayload {
+	public record Social(UUID player, boolean camo, boolean silent, long eyes) implements CustomPacketPayload {
 		public static final Type<Social> TYPE = new Type<>(ImplantsOfDesire.id("social"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Social> CODEC = StreamCodec.composite(
 				UUIDUtil.STREAM_CODEC, Social::player,
 				ByteBufCodecs.BOOL, Social::camo,
 				ByteBufCodecs.BOOL, Social::silent,
+				ByteBufCodecs.VAR_LONG, Social::eyes,
 				Social::new);
 
 		@Override
@@ -96,6 +97,28 @@ public final class Network {
 
 		@Override
 		public Type<Deflect> type() {
+			return TYPE;
+		}
+	}
+
+	public record Eyes(long mask) implements CustomPacketPayload {
+		public static final Type<Eyes> TYPE = new Type<>(ImplantsOfDesire.id("eyes"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Eyes> CODEC =
+				StreamCodec.composite(ByteBufCodecs.VAR_LONG, Eyes::mask, Eyes::new);
+
+		@Override
+		public Type<Eyes> type() {
+			return TYPE;
+		}
+	}
+
+	public record Mirage() implements CustomPacketPayload {
+		public static final Mirage INSTANCE = new Mirage();
+		public static final Type<Mirage> TYPE = new Type<>(ImplantsOfDesire.id("mirage"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Mirage> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<Mirage> type() {
 			return TYPE;
 		}
 	}

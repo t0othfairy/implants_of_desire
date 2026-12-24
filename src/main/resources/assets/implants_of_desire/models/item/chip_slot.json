@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "implants_of_desire:item/chip_slot"
+  }
+}

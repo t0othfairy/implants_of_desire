@@ -63,5 +63,7 @@
   "tooltip.implants_of_desire.silent_panel": "Киберглаза и камеры видят вас чёрной фигурой. Нагрев +1 каждые 3 с",
   "message.implants_of_desire.archon_cooldown": "Архонт: перезарядка %s с",
   "message.implants_of_desire.silent_overheat": "Перегрев: панель отключена",
-  "hud.implants_of_desire.silent": "«Сайлент» активен"
+  "hud.implants_of_desire.silent": "«Сайлент» активен",
+  "item.implants_of_desire.chip_slot": "Слот для чипа",
+  "tooltip.implants_of_desire.chip_slot": "Добавляет в инвентарь слоты для чипов"
 }

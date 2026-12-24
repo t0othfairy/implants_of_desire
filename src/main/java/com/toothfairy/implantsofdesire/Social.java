@@ -19,12 +19,14 @@ public final class Social {
 	/** Mobs notice a camouflaged player only this close. */
 	private static final double NOTICE_DISTANCE = 3.0;
 
+	static final java.util.Map<UUID, Long> EYES = new java.util.HashMap<>();
 	static final Set<UUID> CAMO = new HashSet<>();
 	static final Set<UUID> PANELS = new HashSet<>();
 
 	static Network.Social packet(ServerPlayer player) {
 		return new Network.Social(player.getUUID(), CAMO.contains(player.getUUID()),
-				PANELS.contains(player.getUUID()));
+				PANELS.contains(player.getUUID()),
+				EYES.getOrDefault(player.getUUID(), 0L));
 	}
 
 	static void sync(ServerPlayer player) {

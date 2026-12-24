@@ -45,11 +45,19 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 			}
 		});
 		CamoRenderer.register();
+		Mirages.register();
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> sender.sendPacket(new Network.Eyes(EyeConfig.load())));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> ClientState.tickClock());
-		ClientPlayNetworking.registerGlobalReceiver(Network.Deflect.TYPE, (payload, context) -> ClientState.deflect(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Network.Deflect.TYPE, (payload, context) -> {
+			ClientState.deflect(payload);
+			if (context.player().getUUID().equals(payload.player())) {
+				DeflectSwing.play();
+			}
+		});
 		ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
 			if (clicks > 0 && !player.isSpectator()
 					&& ClientState.slots(player.getUUID()).contains(ImplantsOfDesire.ARCHON.implantId)) {
+				DeflectSwing.clickedAt = net.minecraft.Util.getMillis();
 				ClientPlayNetworking.send(new Network.Use(Social.DEFLECT));
 			}
 			return false;
@@ -80,6 +88,7 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			if (renderer instanceof PlayerRenderer playerRenderer) {
 				helper.register(new AfterimageLayer(playerRenderer));
+				helper.register(new EyeGlitchLayer(playerRenderer));
 			}
 		});
 	}

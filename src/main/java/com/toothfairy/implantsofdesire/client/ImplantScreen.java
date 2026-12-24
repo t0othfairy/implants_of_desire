@@ -200,7 +200,7 @@ public class ImplantScreen extends Screen {
 		int y2 = Math.max(y1 + 5, screenY(896));
 		graphics.fill(x1 - 1, y1 - 1, x2 + 1, y2 + 1, 0xFFFF2038);
 		graphics.fill(x1, y1, x2, y2, 0xFF12050A);
-		graphics.fill(x1, y1, x1 + (x2 - x1) * humanity / 100, y2,
+		graphics.fill(x1, y1, x1 + (x2 - x1) * Math.max(0, humanity) / 100, y2,
 				humanity <= Stats.PSYCHOSIS_HUMANITY ? 0xFF8B0000 : 0xFFB01830);
 		graphics.drawCenteredString(font, Component.translatable("hud.implants_of_desire.humanity")
 				.append(" " + humanity + "/100"), (x1 + x2) / 2, (y1 + y2 - font.lineHeight) / 2 + 1, 0xFFFFFFFF);

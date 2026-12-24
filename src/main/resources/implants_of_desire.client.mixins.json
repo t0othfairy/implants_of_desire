@@ -10,7 +10,9 @@
     "ClientLevelMixin",
     "LevelRendererMixin",
     "EntityTurnMixin",
-    "GameRendererMixin"
+    "GameRendererMixin",
+    "MinecraftAccessor",
+    "ContainerScreenAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

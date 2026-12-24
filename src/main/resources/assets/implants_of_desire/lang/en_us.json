@@ -63,5 +63,7 @@
   "tooltip.implants_of_desire.silent_panel": "Cyber eyes and cameras see you as a black figure. Heat +1 every 3 s",
   "message.implants_of_desire.archon_cooldown": "Archon: cooldown %s s",
   "message.implants_of_desire.silent_overheat": "Overheat: panel off",
-  "hud.implants_of_desire.silent": "Silent is active"
+  "hud.implants_of_desire.silent": "Silent is active",
+  "item.implants_of_desire.chip_slot": "Chip Slot",
+  "tooltip.implants_of_desire.chip_slot": "Adds chip slots to the inventory"
 }
