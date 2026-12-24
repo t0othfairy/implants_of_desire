@@ -6,7 +6,8 @@
     "ProjectileMixin",
     "ServerLevelMixin",
     "MobMixin",
-    "TargetingConditionsMixin"
+    "TargetingConditionsMixin",
+    "InventoryMenuMixin"
   ],
   "injectors": {
     "defaultRequire": 1

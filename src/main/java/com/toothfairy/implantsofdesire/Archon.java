@@ -59,7 +59,7 @@ public final class Archon {
 
 	static void deflect(ServerPlayer player) {
 		ImplantData data = ImplantLogic.get(player);
-		if (!data.slots().contains(ImplantLogic.ARCHON) || data.heat() + DEFLECT_HEAT > Stats.maxHeat(data.slots())
+		if (!Stats.holdsWeapon(player) || !data.slots().contains(ImplantLogic.ARCHON) || data.heat() + DEFLECT_HEAT > Stats.maxHeat(data.slots())
 				|| !ACTIVE.containsKey(player.getUUID()) && cooldownSeconds(player) > 0) {
 			return;
 		}
@@ -111,7 +111,8 @@ public final class Archon {
 	/** Without any click: knock away what is about to hit the user. It does not start the cooldown. */
 	private static void guard(ServerPlayer player) {
 		ImplantData data = ImplantLogic.get(player);
-		if (player.isSpectator() || !player.isAlive() || !data.slots().contains(ImplantLogic.ARCHON)
+		if (player.isSpectator() || !player.isAlive() || !Stats.holdsWeapon(player)
+				|| !data.slots().contains(ImplantLogic.ARCHON)
 				|| data.heat() + DEFLECT_HEAT > Stats.maxHeat(data.slots())
 				|| !ACTIVE.containsKey(player.getUUID()) && cooldownSeconds(player) > 0) {
 			return;

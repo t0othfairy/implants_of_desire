@@ -65,5 +65,11 @@
   "message.implants_of_desire.silent_overheat": "Перегрев: панель отключена",
   "hud.implants_of_desire.silent": "«Сайлент» активен",
   "item.implants_of_desire.chip_slot": "Слот для чипа",
-  "tooltip.implants_of_desire.chip_slot": "Добавляет в инвентарь слоты для чипов"
+  "tooltip.implants_of_desire.chip_slot": "Добавляет в инвентарь слоты для чипов",
+  "item.implants_of_desire.emergency_accelerator": "Аварийный акселератор",
+  "tooltip.implants_of_desire.emergency_accelerator": "Ниже 25% здоровья ускоряет на 5–29%, дальше ещё до +10%",
+  "item.implants_of_desire.bionic_joints": "Бионические суставы",
+  "tooltip.implants_of_desire.bionic_joints": "Урон от падения меньше на 20%",
+  "item.implants_of_desire.titanium_bones": "Титановые кости",
+  "tooltip.implants_of_desire.titanium_bones": "+2 защиты даже без брони. Основа для бионических рук и ног"
 }
