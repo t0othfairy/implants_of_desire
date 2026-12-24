@@ -68,7 +68,8 @@ public class EyeScreen extends Screen {
 			if (preview < 0) {
 				graphics.renderOutline(x, y, cell, cell, 0xFFFFFFFF);
 			} else if (lit) {
-				graphics.fill(x, y, x + cell, y + cell, 0xFF000000 | COLORS[preview]);
+				graphics.fill(x - 2, y - 2, x + cell + 2, y + cell + 2, 0x40000000 | COLORS[preview]);
+				graphics.fill(x, y, x + cell, y + cell, 0xA0000000 | COLORS[preview]);
 			}
 		}
 	}

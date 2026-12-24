@@ -120,7 +120,7 @@ public final class ImplantLogic {
 						&& (tryDodge(player, source) || emergency(player, source, amount))));
 	}
 
-	/** /implants humanity <0..100|reset> for testing, operators only. */
+	/** /implants humanity <-100..100|reset> for testing, operators only. */
 	private static void registerCommand() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("implants").requires(source -> source.hasPermission(2))
@@ -133,7 +133,7 @@ public final class ImplantLogic {
 										.executes(context -> setHumanity(context.getSource().getPlayerOrException(),
 												IntegerArgumentType.getInteger(context, "value"))))
 								.then(Commands.literal("reset")
-										.executes(context -> setHumanity(context.getSource().getPlayerOrException(), -1))))));
+										.executes(context -> setHumanity(context.getSource().getPlayerOrException(), ImplantData.NO_OVERRIDE))))));
 	}
 
 	private static int setHumanity(ServerPlayer player, int value) {
