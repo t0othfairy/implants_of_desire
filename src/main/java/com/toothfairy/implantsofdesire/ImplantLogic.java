@@ -66,6 +66,7 @@ public final class ImplantLogic {
 		Passives.register();
 		Chips.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(Passives::tick));
+		PayloadTypeRegistry.playS2C().register(Network.Cooldown.TYPE, Network.Cooldown.CODEC);
 		PayloadTypeRegistry.playS2C().register(Network.Mirage.TYPE, Network.Mirage.CODEC);
 		PayloadTypeRegistry.playC2S().register(Network.Eyes.TYPE, Network.Eyes.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Network.Eyes.TYPE, (payload, context) -> {
@@ -176,8 +177,17 @@ public final class ImplantLogic {
 			return;
 		}
 		ImplantData current = get(player);
-		if (request.inventorySlot() < 0) {
-			ImplantItem item = ImplantsOfDesire.IMPLANTS.get(current.slot(slot));
+		if (request.inventorySlot() == -2) {
+			// Cycle which side of a prosthetic is shown: both, right, left.
+			String value = current.slot(slot);
+			String id = ImplantData.idOf(value);
+			if (!ImplantData.isProsthetic(id)) {
+				return;
+			}
+			String next = value.equals(id) ? id + "@R" : value.endsWith("@R") ? id + "@L" : id;
+			player.setAttached(data, current.withSlot(slot, next));
+		} else if (request.inventorySlot() < 0) {
+			ImplantItem item = ImplantsOfDesire.IMPLANTS.get(ImplantData.idOf(current.slot(slot)));
 			if (item == null) {
 				return;
 			}
@@ -189,7 +199,7 @@ public final class ImplantLogic {
 			}
 			ItemStack stack = player.getInventory().getItem(request.inventorySlot());
 			if (!(stack.getItem() instanceof ImplantItem implant) || implant.part != PartType.ofSlot(slot)
-					|| current.slots().contains(implant.implantId)) {
+					|| current.slots().stream().map(ImplantData::idOf).anyMatch(implant.implantId::equals)) {
 				return;
 			}
 			player.setAttached(data, current.withSlot(slot, implant.implantId));

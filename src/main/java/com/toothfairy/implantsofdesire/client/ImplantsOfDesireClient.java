@@ -40,6 +40,7 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 			}
 		});
 		CamoRenderer.register();
+		ClientPlayNetworking.registerGlobalReceiver(Network.Cooldown.TYPE, (payload, context) -> ClientState.cooldown(payload));
 		com.toothfairy.implantsofdesire.Chips.clientHasSlots = player ->
 				ClientState.slots(player.getUUID()).contains("chip_slot");
 		Mirages.register();

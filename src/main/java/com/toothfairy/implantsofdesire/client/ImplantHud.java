@@ -1,6 +1,10 @@
 package com.toothfairy.implantsofdesire.client;
 
 import com.toothfairy.implantsofdesire.Stats;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.toothfairy.implantsofdesire.ImplantsOfDesire;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -38,17 +42,7 @@ final class ImplantHud {
 				graphics.fill(width - i * 3 - 3, i * 3 + 3, width - i * 3, height - i * 3 - 3, color);
 			}
 		}
-		int wait = ClientState.cooldownSeconds(client.player.getUUID());
-		if (wait > 0 && ClientState.slots(client.player.getUUID()).contains("archon_accelerator")) {
-			graphics.drawString(client.font, Component.translatable("message.implants_of_desire.archon_cooldown", wait),
-					6, height - 24, 0xFFC06068);
-		}
-		if (ClientState.silent(client.player.getUUID())) {
-			graphics.drawString(client.font, Component.translatable("hud.implants_of_desire.silent"), 6, height - 36, 0xFF909090);
-		}
-		if (ClientState.camo(client.player.getUUID())) {
-			graphics.drawString(client.font, Component.translatable("hud.implants_of_desire.camo"), 6, height - 12, 0xFF8FE8E0);
-		}
+		renderIcons(graphics, client, height);
 
 		int heat = Mth.ceil(ClientState.heat(client.player.getUUID()));
 		if (heat != shownHeat) {
@@ -66,6 +60,42 @@ final class ImplantHud {
 				i -> 0xFF000000 | Mth.hsvToRgb((1.0F - i / 19.0F) / 3.0F, 1.0F, 1.0F));
 		graphics.drawString(client.font, Component.translatable("hud.implants_of_desire.heat").append(" " + heat + "/" + (int) max),
 				x, y - 11, 0xFFFF8090);
+	}
+
+	/** Small icons at the bottom left: working implants are bright, recharging ones fill up from below. */
+	private static void renderIcons(GuiGraphics graphics, Minecraft client, int height) {
+		List<String> slots = ClientState.slots(client.player.getUUID());
+		int x = 4;
+		int y = height - 20;
+		if (ClientState.camo(client.player.getUUID())) {
+			icon(graphics, "optical_camo", x, y, 0, 0.8F);
+			x += 19;
+		}
+		if (ClientState.silent(client.player.getUUID())) {
+			icon(graphics, "silent_panel", x, y, 0, 0.8F);
+			x += 19;
+		}
+		for (Map.Entry<String, long[]> entry : ClientState.recharging().entrySet()) {
+			long left = entry.getValue()[0] - client.level.getGameTime();
+			if (left <= 0 || !slots.contains(entry.getKey())) {
+				continue;
+			}
+			float done = 1.0F - Math.min(1.0F, left / (float) entry.getValue()[1]);
+			icon(graphics, entry.getKey(), x, y, 0, 0.25F);
+			icon(graphics, entry.getKey(), x, y, 16 - Math.round(16 * done), 0.7F);
+			x += 19;
+		}
+	}
+
+	/** Draws the item's picture from the given row down. */
+	private static void icon(GuiGraphics graphics, String implant, int x, int y, int from, float alpha) {
+		if (from >= 16) {
+			return;
+		}
+		RenderSystem.enableBlend();
+		graphics.setColor(1.0F, 1.0F, 1.0F, alpha);
+		graphics.blit(ImplantsOfDesire.id("textures/item/" + implant + ".png"), x, y + from, 0, from, 16, 16 - from, 16, 16);
+		graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 	}
 
 	/** Soft red edges and thin speed lines, visible in first person. */

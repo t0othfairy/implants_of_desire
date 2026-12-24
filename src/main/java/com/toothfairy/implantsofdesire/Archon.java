@@ -32,7 +32,7 @@ public final class Archon {
 	public static final double RADIUS = 80.0;
 	/** Slowed entities get one tick out of this many: 95% slower. */
 	public static final int SLOWDOWN = 20;
-	private static final int DURATION = 80;
+	private static final int DURATION = 100;
 	private static final float HEAT = 60.0F;
 	private static final ResourceLocation MODIFIER = ImplantsOfDesire.id("archon");
 
@@ -46,6 +46,14 @@ public final class Archon {
 	private static AttachmentType<Long> ready;
 	/** Knocked away projectiles fly in normal time. */
 	private static final Map<Entity, Boolean> DEFLECTED = new WeakHashMap<>();
+
+	static void sendCooldown(ServerPlayer player) {
+		long left = player.getAttachedOrElse(ready, 0L) - player.server.overworld().getGameTime();
+		if (left > 0) {
+			ServerPlayNetworking.send(player,
+					new Network.Cooldown(ImplantLogic.ARCHON, (int) left, DURATION + COOLDOWN));
+		}
+	}
 
 	static void register() {
 		ready = AttachmentRegistry.<Long>builder().persistent(Codec.LONG).copyOnDeath()
@@ -141,6 +149,7 @@ public final class Archon {
 		}
 		player.setAttached(ready, player.server.overworld().getGameTime() + DURATION + COOLDOWN);
 		ACTIVE.put(player.getUUID(), DURATION);
+		ServerPlayNetworking.send(player, new Network.Cooldown(ImplantLogic.ARCHON, DURATION + COOLDOWN, DURATION + COOLDOWN));
 		USERS.put(player.getUUID(), player);
 		// Cooling starts 3 to 6 seconds after the effect ends.
 		ImplantLogic.set(player, data.withHeat(data.heat() + HEAT, DURATION + 60 + player.getRandom().nextInt(61)));

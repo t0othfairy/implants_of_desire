@@ -177,7 +177,22 @@ public final class ClientState {
 		return near;
 	}
 
+	/** Recharging implants: {game time when ready, total ticks}. */
+	private static final Map<String, long[]> RECHARGING = new java.util.LinkedHashMap<>();
+
+	static void cooldown(Network.Cooldown packet) {
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level != null) {
+			RECHARGING.put(packet.implant(), new long[] {level.getGameTime() + packet.left(), packet.total()});
+		}
+	}
+
+	static Map<String, long[]> recharging() {
+		return RECHARGING;
+	}
+
 	static void clear() {
+		RECHARGING.clear();
 		ARCHONS.clear();
 		LAST_TICK.clear();
 		COOLDOWNS.clear();

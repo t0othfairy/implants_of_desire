@@ -1,5 +1,6 @@
 package com.toothfairy.implantsofdesire.client;
 
+import com.toothfairy.implantsofdesire.ImplantData;
 import com.toothfairy.implantsofdesire.ImplantItem;
 import com.toothfairy.implantsofdesire.ImplantsOfDesire;
 import com.toothfairy.implantsofdesire.Network;
@@ -108,6 +109,12 @@ public class ImplantScreen extends Screen {
 							? Component.translatable("screen.implants_of_desire.empty_slot")
 							: installed.getName(new ItemStack(installed)).copy().append(" · ")
 									.append(Component.translatable("screen.implants_of_desire.remove"));
+					if (ImplantData.isProsthetic(installed.implantId)) {
+						String value = ClientState.slots(minecraft.player.getUUID())
+								.get(PartType.valueOf(part.name()).offset() + i / 2);
+						tooltip = tooltip.copy().append(" · ").append(Component.translatable("screen.implants_of_desire."
+								+ (value.endsWith("@R") ? "side_right" : value.endsWith("@L") ? "side_left" : "side_both")));
+					}
 				}
 			}
 		}
@@ -146,14 +153,14 @@ public class ImplantScreen extends Screen {
 		}
 		List<String> slots = ClientState.slots(minecraft.player.getUUID());
 		int slot = PartType.valueOf(part.name()).offset() + index;
-		return slot < slots.size() ? ImplantsOfDesire.IMPLANTS.get(slots.get(slot)) : null;
+		return slot < slots.size() ? ImplantsOfDesire.IMPLANTS.get(ImplantData.idOf(slots.get(slot))) : null;
 	}
 
 	/** Inventory slots holding implants that fit the slot being filled. */
 	private List<Integer> candidates() {
 		List<Integer> found = new ArrayList<>();
 		Inventory inventory = minecraft.player.getInventory();
-		List<String> installed = ClientState.slots(minecraft.player.getUUID());
+		List<String> installed = ClientState.slots(minecraft.player.getUUID()).stream().map(ImplantData::idOf).toList();
 		for (int i = 0; i < inventory.getContainerSize(); i++) {
 			if (inventory.getItem(i).getItem() instanceof ImplantItem implant && implant.part == PartType.ofSlot(picking)
 					&& !installed.contains(implant.implantId)) {
@@ -285,6 +292,18 @@ public class ImplantScreen extends Screen {
 			}
 			picking = -1;
 			return true;
+		}
+		if (button == 1 && selected != null) {
+			for (int i = 0; i < selected.slots.length; i += 2) {
+				ImplantItem installed = installed(selected, i / 2);
+				if (installed != null && ImplantData.isProsthetic(installed.implantId)
+						&& px >= selected.slots[i] && px < selected.slots[i] + BodyPart.SLOT_SIZE
+						&& py >= selected.slots[i + 1] && py < selected.slots[i + 1] + BodyPart.SLOT_SIZE) {
+					ClientPlayNetworking.send(new Network.Install(chair,
+							PartType.valueOf(selected.name()).offset() + i / 2, -2));
+					return true;
+				}
+			}
 		}
 		if (button == 1) {
 			selected = null;

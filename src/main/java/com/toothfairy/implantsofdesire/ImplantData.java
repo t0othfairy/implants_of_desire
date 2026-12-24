@@ -8,6 +8,26 @@ import java.util.List;
 
 /** Everything saved for a player. Empty slots are empty strings. */
 public record ImplantData(List<String> slots, float heat, int coolDelay, int humanityOverride) {
+	public ImplantData {
+		// Saves from before arms and legs got their second slot.
+		if (slots.size() == 22) {
+			List<String> moved = new ArrayList<>(slots);
+			moved.add(5, "");
+			moved.add("");
+			slots = List.copyOf(moved);
+		}
+	}
+
+	/** A slot holds the implant's id, for prosthetics optionally followed by the side shown: @R or @L. */
+	public static String idOf(String slot) {
+		int at = slot.indexOf('@');
+		return at < 0 ? slot : slot.substring(0, at);
+	}
+
+	public static boolean isProsthetic(String id) {
+		return id.endsWith("_arms") || id.endsWith("_legs");
+	}
+
 	public static final int NO_OVERRIDE = 1000;
 	public static final ImplantData EMPTY = new ImplantData(Collections.nCopies(PartType.TOTAL, ""), 0.0F, 0, ImplantData.NO_OVERRIDE);
 

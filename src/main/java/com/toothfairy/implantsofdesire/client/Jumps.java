@@ -18,6 +18,7 @@ public final class Jumps {
 	private static final int TAP = 6;
 	private static final int FULL = 20;
 	private static int charge;
+	private static int airTicks;
 	private static boolean held;
 	private static boolean doubled;
 
@@ -34,12 +35,19 @@ public final class Jumps {
 				&& !player.onClimbable() && !player.isPassenger() && !player.isFallFlying();
 		if (player.onGround()) {
 			doubled = false;
+			airTicks = 0;
+		} else {
+			airTicks++;
 		}
 
-		if (slots.contains("reinforced_ankles") && free && player.onGround()) {
+		// Once started on the ground, the charge stays while the key is held, also down stairs and while falling.
+		if (slots.contains("reinforced_ankles") && free && (player.onGround() || charge > 0)) {
 			if (pressed) {
 				charge++;
 				input.jumping = false;
+			} else if (charge > 0 && airTicks >= 5) {
+				// Released in mid air: nothing to push off from.
+				charge = 0;
 			} else if (charge > 0) {
 				if (charge < TAP) {
 					input.jumping = true;

@@ -55,10 +55,18 @@ public class ImplantsOfDesire implements ModInitializer {
 	public static final ImplantItem JOTUN = new ImplantItem("jotun_blood", 6, PartType.CIRCULATORY_SYSTEM, 20);
 	public static final ImplantItem ANKLES = new ImplantItem("reinforced_ankles", 1, PartType.LEGS, 5);
 	public static final ImplantItem TENDONS = new ImplantItem("reinforced_tendons", 2, PartType.LEGS, 8);
-	public static final ImplantItem HARMONIZER = new ImplantItem("neural_harmonizer", 4, PartType.NERVOUS_SYSTEM, -40);
+	public static final ImplantItem HARMONIZER = new ImplantItem("neural_harmonizer", 4, PartType.NERVOUS_SYSTEM, -75);
+
+	public static final ImplantItem SIMPLE_ARMS = new ImplantItem("simple_arms", 1, PartType.ARMS, 4);
+	public static final ImplantItem SIMPLE_LEGS = new ImplantItem("simple_legs", 1, PartType.LEGS, 4);
+	public static final ImplantItem COPPER_ARMS = new ImplantItem("copper_arms", 1, PartType.ARMS, 4);
+	public static final ImplantItem COPPER_LEGS = new ImplantItem("copper_legs", 1, PartType.LEGS, 4);
+	public static final ImplantItem STEEL_ARMS = new ImplantItem("steel_arms", 1, PartType.ARMS, 4);
+	public static final ImplantItem STEEL_LEGS = new ImplantItem("steel_legs", 1, PartType.LEGS, 4);
 
 	public static final Map<String, ImplantItem> IMPLANTS = index(SIXTH_SENSE, RADIATOR, CAMO, EYES, ARCHON, SILENT,
-			CHIP_SLOT, ACCELERATOR, JOINTS, BONES, SECOND_HEART, JOTUN, ANKLES, TENDONS, HARMONIZER);
+			CHIP_SLOT, ACCELERATOR, JOINTS, BONES, SECOND_HEART, JOTUN, ANKLES, TENDONS, HARMONIZER,
+			SIMPLE_ARMS, SIMPLE_LEGS, COPPER_ARMS, COPPER_LEGS, STEEL_ARMS, STEEL_LEGS);
 
 	private static Map<String, ImplantItem> index(ImplantItem... implants) {
 		Map<String, ImplantItem> map = new java.util.LinkedHashMap<>();

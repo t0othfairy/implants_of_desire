@@ -137,6 +137,21 @@ public final class Network {
 		}
 	}
 
+	/** An implant started recharging; times are in ticks. */
+	public record Cooldown(String implant, int left, int total) implements CustomPacketPayload {
+		public static final Type<Cooldown> TYPE = new Type<>(ImplantsOfDesire.id("cooldown"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Cooldown> CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8, Cooldown::implant,
+				ByteBufCodecs.VAR_INT, Cooldown::left,
+				ByteBufCodecs.VAR_INT, Cooldown::total,
+				Cooldown::new);
+
+		@Override
+		public Type<Cooldown> type() {
+			return TYPE;
+		}
+	}
+
 	/** inventorySlot -1 removes the implant from the slot. */
 	public record Install(BlockPos chair, int slot, int inventorySlot) implements CustomPacketPayload {
 		public static final Type<Install> TYPE = new Type<>(ImplantsOfDesire.id("install"));

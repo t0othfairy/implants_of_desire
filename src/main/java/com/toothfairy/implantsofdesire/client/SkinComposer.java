@@ -3,7 +3,9 @@ package com.toothfairy.implantsofdesire.client;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.toothfairy.implantsofdesire.ImplantData;
 import com.toothfairy.implantsofdesire.ImplantsOfDesire;
+import java.util.Comparator;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
@@ -24,13 +26,18 @@ public final class SkinComposer {
 			{0, 16, 16, 16, 0, 16}, {16, 48, 16, 16, -16, 0}, {32, 48, 16, 16, 16, 0}};
 
 	public static PlayerSkin apply(UUID player, PlayerSkin skin) {
+		// Prosthetics go first, so that other implants are painted on top of them.
 		List<String> implants = ClientState.slots(player).stream()
-				.filter(TEXTURED::contains).sorted().toList();
+				.filter(value -> TEXTURED.contains(value) || ImplantData.isProsthetic(ImplantData.idOf(value)))
+				.sorted(Comparator.comparing((String value) -> !ImplantData.isProsthetic(ImplantData.idOf(value)))
+						.thenComparing(value -> value))
+				.toList();
 		if (implants.isEmpty() || !RenderSystem.isOnRenderThread()) {
 			return skin;
 		}
-		String key = skin.texture() + "|" + String.join(",", implants);
-		ResourceLocation texture = CACHE.computeIfAbsent(key, k -> compose(skin.texture(), implants));
+		boolean slim = skin.model() == PlayerSkin.Model.SLIM;
+		String key = skin.texture() + "|" + slim + "|" + String.join(",", implants);
+		ResourceLocation texture = CACHE.computeIfAbsent(key, k -> compose(skin.texture(), implants, slim));
 		if (texture.equals(skin.texture())) {
 			return skin;
 		}
@@ -38,7 +45,7 @@ public final class SkinComposer {
 	}
 
 	/** Returns the original location if the skin cannot be processed. */
-	private static ResourceLocation compose(ResourceLocation base, List<String> implants) {
+	private static ResourceLocation compose(ResourceLocation base, List<String> implants, boolean slim) {
 		Minecraft client = Minecraft.getInstance();
 		RenderSystem.bindTexture(client.getTextureManager().getTexture(base).getId());
 		if (GlStateManager._getTexLevelParameter(3553, 0, 4096) != 64
@@ -47,16 +54,43 @@ public final class SkinComposer {
 		}
 		NativeImage result = new NativeImage(64, 64, false);
 		result.downloadTexture(0, false);
-		for (String implant : implants) {
-			ResourceLocation path = ImplantsOfDesire.id("textures/implant/" + implant + ".png");
+		for (String value : implants) {
+			String implant = ImplantData.idOf(value);
+			boolean prosthetic = ImplantData.isProsthetic(implant);
+			ResourceLocation path = ImplantsOfDesire.id("textures/implant/" + implant
+					+ (prosthetic ? slim ? "_slim" : "_wide" : "") + ".png");
 			try (InputStream stream = client.getResourceManager().open(path);
 					NativeImage overlay = NativeImage.read(stream)) {
-				paint(result, overlay);
+				if (prosthetic) {
+					replace(result, overlay, implant.endsWith("_arms") ? ARM_AREAS : LEG_AREAS, value);
+				} else {
+					paint(result, overlay);
+				}
 			} catch (Exception e) {
 				ImplantsOfDesire.LOGGER.warn("Cannot apply implant texture {}", path, e);
 			}
 		}
 		return client.getTextureManager().register("implant_skin", new DynamicTexture(result));
+	}
+
+	/** Corners of the 16x16 areas {base, outer} of the right and the left limb. */
+	private static final int[][][] ARM_AREAS = {{{40, 16}, {40, 32}}, {{32, 48}, {48, 48}}};
+	private static final int[][][] LEG_AREAS = {{{0, 16}, {0, 32}}, {{16, 48}, {0, 48}}};
+
+	/** A prosthetic takes the place of the whole limb, both skin layers. */
+	private static void replace(NativeImage skin, NativeImage limb, int[][][] areas, String value) {
+		for (int side = 0; side < 2; side++) {
+			if (side == 0 && value.endsWith("@L") || side == 1 && value.endsWith("@R")) {
+				continue;
+			}
+			for (int[] corner : areas[side]) {
+				for (int x = corner[0]; x < corner[0] + 16; x++) {
+					for (int y = corner[1]; y < corner[1] + 16; y++) {
+						skin.setPixelRGBA(x, y, limb.getPixelRGBA(x, y));
+					}
+				}
+			}
+		}
 	}
 
 	private static void paint(NativeImage skin, NativeImage overlay) {

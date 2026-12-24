@@ -37,12 +37,12 @@ public final class Stats {
 	public static int humanity(List<String> slots) {
 		int cost = 0;
 		for (String name : slots) {
-			ImplantItem implant = ImplantsOfDesire.IMPLANTS.get(name);
+			ImplantItem implant = ImplantsOfDesire.IMPLANTS.get(ImplantData.idOf(name));
 			if (implant != null) {
 				cost += implant.cost;
 			}
 		}
-		return Math.min(100, 100 - cost);
+		return 100 - cost;
 	}
 
 	public static float maxHeat(List<String> slots) {

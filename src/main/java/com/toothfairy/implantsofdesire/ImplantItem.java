@@ -37,9 +37,12 @@ public class ImplantItem extends Item {
 				.withStyle(style -> style.withColor(COLORS[level - 1])));
 		lines.add(Component.translatable("tooltip.implants_of_desire.slot",
 				Component.translatable("part.implants_of_desire." + part.name().toLowerCase(Locale.ROOT)))
-				.withStyle(ChatFormatting.DARK_GRAY));
+				.withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
 		lines.add(Component.translatable(cost < 0 ? "tooltip.implants_of_desire.humanity_bonus"
-				: "tooltip.implants_of_desire.humanity", Math.abs(cost)).withStyle(ChatFormatting.DARK_GRAY));
-		lines.add(Component.translatable("tooltip.implants_of_desire." + implantId).withStyle(ChatFormatting.DARK_GRAY));
+				: "tooltip.implants_of_desire.humanity", Math.abs(cost)).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+		// Omega implants keep their secret: black, scrambled text.
+		lines.add(Component.translatable("tooltip.implants_of_desire." + implantId).withStyle(level == 6
+				? new ChatFormatting[] {ChatFormatting.BLACK, ChatFormatting.OBFUSCATED, ChatFormatting.ITALIC}
+				: new ChatFormatting[] {ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC}));
 	}
 }
