@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "implants_of_desire:item/script_reboot_optics"
+    "layer0": "implants_of_desire:item/script_camera_control"
   }
 }

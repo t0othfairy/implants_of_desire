@@ -19,6 +19,7 @@ public class TerminalScreen extends Screen {
 	private final BiPredicate<Integer, Integer> isKey;
 	private TerminalApp open;
 	private int seen;
+	private boolean looked;
 	private int left;
 	private int top;
 	private int windowWidth;
@@ -39,7 +40,13 @@ public class TerminalScreen extends Screen {
 	}
 
 	/** A text field; Enter sends what is typed. */
-	EditBox field(int x, int y, int width, String hint, String value) {
+	EditBox field(EditBox old, int x, int y, int width, String hint, String value) {
+		// Keeping the same box keeps the cursor while the data around it changes.
+		if (old != null) {
+			old.setPosition(x, y);
+			old.setWidth(width);
+			return addRenderableWidget(old);
+		}
 		EditBox box = new EditBox(font, x, y, width, 16, Component.translatable("screen.implants_of_desire." + hint));
 		box.setMaxLength(120);
 		box.setHint(Component.translatable("screen.implants_of_desire." + hint));
@@ -54,7 +61,10 @@ public class TerminalScreen extends Screen {
 		left = (width - windowWidth) / 2;
 		top = (height - windowHeight) / 2;
 		seen = ClientState.netVersion();
-		send("look", "", "");
+		if (!looked) {
+			looked = true;
+			send("look", "", "");
+		}
 		if (open != null) {
 			open.build(this, left + 6, top + 24, windowWidth - 12, windowHeight - 30);
 		}

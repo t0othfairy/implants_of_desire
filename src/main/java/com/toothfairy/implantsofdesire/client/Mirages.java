@@ -40,6 +40,10 @@ final class Mirages {
 		ClientPlayNetworking.registerGlobalReceiver(Network.Mirage.TYPE, (payload, context) -> spawn(context.client()));
 	}
 
+	static void burst(Minecraft client) {
+		spawn(client);
+	}
+
 	private static void tick(Minecraft client) {
 		if (client.player == null || client.level == null) {
 			figure = null;

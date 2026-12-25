@@ -62,6 +62,8 @@ final class HackingApp implements TerminalApp {
 			ScriptItem item = (ScriptItem) Minecraft.getInstance().player.getInventory().getItem(found.get(i)).getItem();
 			row(graphics, x + column + 12, y + 30 + i * ROW, column,
 					Component.translatable("script.implants_of_desire." + item.script.id()), mouseX, mouseY);
+			graphics.fill(x + column + 12, y + 30 + i * ROW, x + column + 14, y + 44 + i * ROW,
+					0xFF000000 | ScriptItem.COLORS[item.script.level - 1]);
 		}
 	}
 

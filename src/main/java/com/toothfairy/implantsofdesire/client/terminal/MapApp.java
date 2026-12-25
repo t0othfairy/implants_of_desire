@@ -30,12 +30,13 @@ final class MapApp implements TerminalApp {
 
 	/** The key with which a map mod opens its own full screen map. */
 	private static KeyMapping modMap() {
-		if (!FabricLoader.getInstance().isModLoaded("xaeroworldmap") && !FabricLoader.getInstance().isModLoaded("voxelmap")) {
+		if (!FabricLoader.getInstance().isModLoaded("xaeroworldmap") && !FabricLoader.getInstance().isModLoaded("voxelmap")
+				&& !FabricLoader.getInstance().isModLoaded("journeymap")) {
 			return null;
 		}
 		for (KeyMapping key : Minecraft.getInstance().options.keyMappings) {
 			String name = key.getName().toLowerCase(java.util.Locale.ROOT);
-			if (name.contains("xaero_open_map") || name.contains("voxelmap") && name.contains("menu")) {
+			if (name.contains("xaero_open_map") || name.contains("journeymap") && name.contains("map_toggle") || name.contains("voxelmap") && name.contains("menu")) {
 				return key;
 			}
 		}

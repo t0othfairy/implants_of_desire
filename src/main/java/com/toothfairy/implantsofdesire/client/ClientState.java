@@ -214,7 +214,13 @@ public final class ClientState {
 	private static int netVersion;
 	private static java.util.Set<Integer> targets = java.util.Set.of();
 
+	private static String netJson = "";
+
 	static void net(String json) {
+		if (json.equals(netJson)) {
+			return;
+		}
+		netJson = json;
 		net = new com.google.gson.Gson().fromJson(json, NetView.class);
 		netVersion++;
 	}
@@ -241,8 +247,56 @@ public final class ClientState {
 		return packet == null ? 0 : packet.call();
 	}
 
+	private static java.util.List<net.minecraft.core.BlockPos> devices = java.util.List.of();
+	private static final Map<Integer, Long> REVEALED = new HashMap<>();
+	private static final Map<Integer, Long> HIDDEN = new HashMap<>();
+	private static long queryUntil;
+	private static long psychosisUntil;
+
+	static void devices(java.util.List<Long> positions) {
+		devices = positions.stream().map(net.minecraft.core.BlockPos::of).toList();
+	}
+
+	static java.util.List<net.minecraft.core.BlockPos> devices() {
+		return devices;
+	}
+
+	static void effect(Network.Effect packet) {
+		long until = Util.getMillis() + packet.ticks() * 50L;
+		switch (packet.kind()) {
+			case Network.Effect.REVEAL -> REVEALED.put(packet.entity(), until);
+			case Network.Effect.HIDE -> HIDDEN.put(packet.entity(), until);
+			case Network.Effect.PSYCHOSIS -> psychosisUntil = until;
+			default -> queryUntil = until;
+		}
+	}
+
+	static boolean revealed(int entity) {
+		return Util.getMillis() < REVEALED.getOrDefault(entity, 0L);
+	}
+
+	/** Amnesia: this entity is not there for the local player. */
+	public static boolean forgotten(int entity) {
+		return Util.getMillis() < HIDDEN.getOrDefault(entity, 0L);
+	}
+
+	static boolean querying() {
+		return Util.getMillis() < queryUntil;
+	}
+
+	/** Third stage psychosis, forced by a script. */
+	static boolean forcedPsychosis() {
+		return Util.getMillis() < psychosisUntil;
+	}
+
 	static void clear() {
 		net = new NetView();
+		netJson = "";
+		devices = java.util.List.of();
+		REVEALED.clear();
+		HIDDEN.clear();
+		queryUntil = 0;
+		psychosisUntil = 0;
 		targets = java.util.Set.of();
 		deck = new Network.DeckState(0, 0, java.util.List.of(), 0, 0);
 		RECHARGING.clear();

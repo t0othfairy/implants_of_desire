@@ -32,7 +32,7 @@ final class ModelCapture extends SinkConsumer {
 				body[0] = type;
 			}
 			// Extra body parts from other mods use the same skin.
-			return type == body[0] || type.toString().contains(skin) ? capture : SinkConsumer.NOTHING;
+			return type == body[0] || type.toString().contains(skin) ? capture : new SinkConsumer();
 		};
 		Vec3 offset = renderer.getRenderOffset(player, partialTick);
 		pose.pushPose();

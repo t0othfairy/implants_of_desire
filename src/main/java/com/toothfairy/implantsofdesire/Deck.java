@@ -2,24 +2,22 @@ package com.toothfairy.implantsofdesire;
 
 import java.util.List;
 
-/** The cyberdecks, installed in the operating system slot. */
+/** The cyberdecks, installed in the operating system slot. level is the highest script level it runs. */
 public enum Deck {
-	BASIC("cyberdeck_basic", 1, 8, 3, List.of("overheat", "short_circuit")),
-	ADVANCED("cyberdeck_advanced", 2, 12, 5,
-			List.of("overheat", "short_circuit", "reboot_optics", "cripple_movement"));
+	BASIC("cyberdeck_basic", 3, 8, 3),
+	ADVANCED("cyberdeck_advanced", 4, 12, 5),
+	PSI("cyberdeck_psi", 5, 16, 10);
 
 	public final String id;
-	public final int tier;
+	public final int level;
 	public final int ram;
 	public final int slots;
-	public final List<String> preinstalled;
 
-	Deck(String id, int tier, int ram, int slots, List<String> preinstalled) {
+	Deck(String id, int level, int ram, int slots) {
 		this.id = id;
-		this.tier = tier;
+		this.level = level;
 		this.ram = ram;
 		this.slots = slots;
-		this.preinstalled = preinstalled;
 	}
 
 	public static Deck of(List<String> implants) {

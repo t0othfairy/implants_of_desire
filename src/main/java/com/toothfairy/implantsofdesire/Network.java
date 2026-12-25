@@ -154,7 +154,8 @@ public final class Network {
 		}
 	}
 
-	public record DeckState(int ram, int maxRam, List<String> scripts, int uploadLeft, int uploadTotal)
+	public record DeckState(int ram, int maxRam, List<String> scripts, int uploadLeft, int uploadTotal,
+			List<Integer> cooldowns)
 			implements CustomPacketPayload {
 		public static final Type<DeckState> TYPE = new Type<>(ImplantsOfDesire.id("deck"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, DeckState> CODEC = StreamCodec.composite(
@@ -163,6 +164,7 @@ public final class Network {
 				ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), DeckState::scripts,
 				ByteBufCodecs.VAR_INT, DeckState::uploadLeft,
 				ByteBufCodecs.VAR_INT, DeckState::uploadTotal,
+				ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), DeckState::cooldowns,
 				DeckState::new);
 
 		@Override
@@ -171,10 +173,12 @@ public final class Network {
 		}
 	}
 
-	public record Hack(String script, int target) implements CustomPacketPayload {
+	/** target is an entity id, pos a device's packed block position; unused ones are 0. */
+	public record Hack(String script, int target, long pos) implements CustomPacketPayload {
 		public static final Type<Hack> TYPE = new Type<>(ImplantsOfDesire.id("hack"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Hack> CODEC = StreamCodec.composite(
-				ByteBufCodecs.STRING_UTF8, Hack::script, ByteBufCodecs.VAR_INT, Hack::target, Hack::new);
+				ByteBufCodecs.STRING_UTF8, Hack::script, ByteBufCodecs.VAR_INT, Hack::target,
+				ByteBufCodecs.VAR_LONG, Hack::pos, Hack::new);
 
 		@Override
 		public Type<Hack> type() {
@@ -235,6 +239,34 @@ public final class Network {
 
 		@Override
 		public Type<CallEyes> type() {
+			return TYPE;
+		}
+	}
+
+	public record Devices(List<Long> positions) implements CustomPacketPayload {
+		public static final Type<Devices> TYPE = new Type<>(ImplantsOfDesire.id("devices"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Devices> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()), Devices::positions, Devices::new);
+
+		@Override
+		public Type<Devices> type() {
+			return TYPE;
+		}
+	}
+
+	/** Something a script does to the receiving player's screen. */
+	public record Effect(int kind, int entity, int ticks) implements CustomPacketPayload {
+		public static final int REVEAL = 0;
+		public static final int HIDE = 1;
+		public static final int PSYCHOSIS = 2;
+		public static final int QUERY = 3;
+		public static final Type<Effect> TYPE = new Type<>(ImplantsOfDesire.id("effect"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Effect> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, Effect::kind, ByteBufCodecs.VAR_INT, Effect::entity,
+				ByteBufCodecs.VAR_INT, Effect::ticks, Effect::new);
+
+		@Override
+		public Type<Effect> type() {
 			return TYPE;
 		}
 	}

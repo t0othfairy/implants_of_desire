@@ -37,6 +37,9 @@ public final class Social {
 
 	/** True if this attacker has no way of seeing the target yet. */
 	public static boolean unnoticed(LivingEntity attacker, LivingEntity target) {
+		if (Hacking.forgot(attacker, target)) {
+			return true;
+		}
 		return attacker instanceof Mob mob && target instanceof ServerPlayer player && CAMO.contains(player.getUUID())
 				&& mob.getTarget() != target && mob.distanceTo(target) > NOTICE_DISTANCE;
 	}

@@ -45,9 +45,9 @@ final class ContactsApp implements TerminalApp {
 		boolean typingMessage = messageBox != null && messageBox.isFocused();
 		boolean typingNick = nickBox != null && nickBox.isFocused();
 		boolean typingGroup = groupBox != null && groupBox.isFocused();
-		nickBox = screen.field(x, y, LIST, "nick", nick);
+		nickBox = screen.field(nickBox, x, y, LIST, "nick", nick);
 		nickBox.setResponder(value -> nick = value);
-		groupBox = screen.field(x, y + height - 16, LIST, "group_name", group);
+		groupBox = screen.field(groupBox, x, y + height - 16, LIST, "group_name", group);
 		groupBox.setResponder(value -> group = value);
 		int line = y + 20;
 		for (NetView.Entry request : net.requests) {
@@ -66,7 +66,6 @@ final class ContactsApp implements TerminalApp {
 			screen.button(x + LIST + 2, y + height - 16, 12, Component.literal("▼"),
 					() -> scroll = (scroll + 1) % rows.size());
 		}
-		messageBox = null;
 		int right = x + LIST + 18;
 		int rightWidth = width - LIST - 18;
 		if (net.chat.isEmpty()) {
@@ -98,11 +97,11 @@ final class ContactsApp implements TerminalApp {
 							() -> TerminalScreen.send("remove", entry.id, ""));
 				});
 			}
-			messageBox = screen.field(right, y + height - 16, rightWidth - 20, "message", message);
+			messageBox = screen.field(messageBox, right, y + height - 16, rightWidth - 20, "message", message);
 			messageBox.setResponder(value -> message = value);
 			screen.button(right + rightWidth - 18, y + height - 16, 18, Component.literal(">"), this::sendMessage);
 		}
-		EditBox focus = typingMessage ? messageBox : typingNick ? nickBox : typingGroup ? groupBox : null;
+		EditBox focus = typingMessage && !net.chat.isEmpty() ? messageBox : typingNick ? nickBox : typingGroup ? groupBox : null;
 		if (focus != null) {
 			screen.setFocused(focus);
 		}

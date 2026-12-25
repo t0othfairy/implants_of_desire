@@ -69,7 +69,14 @@ public class ImplantsOfDesire implements ModInitializer {
 	public static final ImplantItem DECK_ADVANCED =
 			new ImplantItem(Deck.ADVANCED.id, 3, PartType.OPERATING_SYSTEM, 14);
 
-	public static final Map<String, ImplantItem> IMPLANTS = index(DECK_BASIC, DECK_ADVANCED, SIXTH_SENSE, RADIATOR, CAMO, EYES, ARCHON, SILENT,
+	public static final ImplantItem DECK_PSI = new ImplantItem("cyberdeck_psi", 5, PartType.OPERATING_SYSTEM, 20);
+	public static final ImplantItem EXTRA_RAM = new ImplantItem("extra_ram", 1, PartType.FRONTAL_LOBE, 5);
+	public static final ImplantItem ICE = new ImplantItem("black_ice", 3, PartType.FRONTAL_LOBE, 10);
+	public static final ImplantItem MEGADISK = new ImplantItem("megadisk", 3, PartType.FRONTAL_LOBE, 10);
+	public static final ImplantItem MANAGER = new ImplantItem("memory_manager", 4, PartType.FRONTAL_LOBE, 12);
+
+	public static final Map<String, ImplantItem> IMPLANTS = index(DECK_PSI, EXTRA_RAM, ICE, MEGADISK, MANAGER,
+			DECK_BASIC, DECK_ADVANCED, SIXTH_SENSE, RADIATOR, CAMO, EYES, ARCHON, SILENT,
 			CHIP_SLOT, ACCELERATOR, JOINTS, BONES, SECOND_HEART, JOTUN, ANKLES, TENDONS, HARMONIZER,
 			SIMPLE_ARMS, SIMPLE_LEGS, COPPER_ARMS, COPPER_LEGS, STEEL_ARMS, STEEL_LEGS);
 
@@ -119,6 +126,7 @@ public class ImplantsOfDesire implements ModInitializer {
 		for (Script script : Script.values()) {
 			scripts.add(Registry.register(BuiltInRegistries.ITEM, id("script_" + script.id()), new ScriptItem(script)));
 		}
+		scripts.add(Registry.register(BuiltInRegistries.ITEM, id("blank_script"), new Item(new Item.Properties())));
 		tab("scripts", scripts.get(0), output -> scripts.forEach(output::accept));
 		ImplantLogic.register();
 		Net.register();

@@ -22,7 +22,9 @@ public class EntityRenderDispatcherMixin {
 		if (CamoRenderer.inMenu || !(entity instanceof AbstractClientPlayer player)) {
 			return;
 		}
-		if (ClientState.hidden(player.getUUID())) {
+		if (ClientState.forgotten(player.getId())) {
+			info.cancel();
+		} else if (ClientState.hidden(player.getUUID())) {
 			CamoRenderer.draw(player, x, y, z, partialTick, pose, buffers);
 			info.cancel();
 		} else if (ClientState.isSilent(player.getUUID()) && SilentRenderer.visibleToViewer()) {

@@ -17,7 +17,10 @@
     "MouseHandlerMixin",
     "GlowMixin",
     "TeamColorMixin",
-    "KeyMappingAccessor"
+    "KeyMappingAccessor",
+    "compat.XaeroMinimapMixin",
+    "compat.JourneyMapMixin",
+    "compat.VoxelMapMixin"
   ],
   "injectors": {
     "defaultRequire": 1

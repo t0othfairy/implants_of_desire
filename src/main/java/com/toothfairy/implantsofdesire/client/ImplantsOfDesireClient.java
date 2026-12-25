@@ -62,6 +62,13 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 			}
 		});
 		WorldRenderEvents.AFTER_ENTITIES.register(ScriptMode::renderWorld);
+		ClientPlayNetworking.registerGlobalReceiver(Network.Devices.TYPE, (payload, context) -> ClientState.devices(payload.positions()));
+		ClientPlayNetworking.registerGlobalReceiver(Network.Effect.TYPE, (payload, context) -> {
+			ClientState.effect(payload);
+			if (payload.kind() == Network.Effect.PSYCHOSIS) {
+				Mirages.burst(context.client());
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(Network.Targets.TYPE, (payload, context) -> ClientState.targets(payload.entities()));
 		ClientPlayNetworking.registerGlobalReceiver(Network.NetState.TYPE, (payload, context) -> ClientState.net(payload.json()));
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> sender.sendPacket(new Network.CallEyes(EyeConfig.loadCalls())));

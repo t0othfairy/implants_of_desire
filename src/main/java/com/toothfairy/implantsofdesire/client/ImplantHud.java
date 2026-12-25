@@ -46,7 +46,14 @@ final class ImplantHud {
 			graphics.drawCenteredString(client.font, Component.translatable("hud.implants_of_desire.upload"),
 					width / 2, height / 2 + 33, 0xFF35D1C5);
 		}
-		PsychosisGlitch.render(graphics, ClientState.humanity(client.player.getUUID()));
+		if (ClientState.forcedPsychosis()) {
+			// Third stage: the screen never settles and stays tinted.
+			graphics.fill(0, 0, width, height, 0x30900010);
+			if (net.minecraft.Util.getMillis() % 1500 < 40) {
+				PsychosisGlitch.trigger();
+			}
+		}
+		PsychosisGlitch.render(graphics, ClientState.forcedPsychosis() ? -100 : ClientState.humanity(client.player.getUUID()));
 		float dodge = ClientState.dodgeProgress(client.player.getUUID());
 		if (dodge >= 0) {
 			renderDodge(graphics, width, height, dodge);

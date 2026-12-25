@@ -2,22 +2,40 @@ package com.toothfairy.implantsofdesire;
 
 import java.util.Locale;
 
-/** Quickhacks. tier is the lowest deck tier that can run it. */
+/** Quickhacks: level 1-5, memory, upload and recharge times in ticks. */
 public enum Script {
-	OVERHEAT(4, 30, 1),
-	SHORT_CIRCUIT(5, 30, 1),
-	REBOOT_OPTICS(3, 40, 1),
-	CRIPPLE_MOVEMENT(3, 30, 1),
-	SYNAPSE_BURNOUT(8, 60, 2);
+	FRIENDLY_MODE(1, 2, 5, 200, Kind.SELF, "hardware", false),
+	QUERY(2, 5, 20, 400, Kind.SELF, "hardware", true),
+	CAMERA_CONTROL(1, 6, 30, 200, Kind.DEVICE, "hardware", false),
+	SHORT_CIRCUIT(2, 4, 30, 160, Kind.ENEMY, "combat", false),
+	CONTAGION(2, 5, 60, 300, Kind.ENEMY, "combat", false),
+	OVERHEAT(3, 5, 100, 300, Kind.ENEMY, "combat", false),
+	SYNAPSE_MELT(4, 14, 60, 600, Kind.ENEMY, "combat", false),
+	MIND_DESTRUCTION(5, 14, 180, 1200, Kind.ENEMY, "ideal", false),
+	CYBERPSYCHOSIS(5, 22, 30, 1200, Kind.ENEMY, "ideal", false),
+	AMNESIA(3, 10, 200, 600, Kind.ENEMY, "spy", true),
+	DISTRACTION(2, 7, 140, 300, Kind.ENEMY, "spy", true);
 
+	public enum Kind {
+		ENEMY, SELF, DEVICE
+	}
+
+	public final int level;
 	public final int ram;
 	public final int uploadTicks;
-	public final int tier;
+	public final int cooldownTicks;
+	public final Kind kind;
+	public final String type;
+	public final boolean undetectable;
 
-	Script(int ram, int uploadTicks, int tier) {
+	Script(int level, int ram, int uploadTicks, int cooldownTicks, Kind kind, String type, boolean undetectable) {
+		this.level = level;
 		this.ram = ram;
 		this.uploadTicks = uploadTicks;
-		this.tier = tier;
+		this.cooldownTicks = cooldownTicks;
+		this.kind = kind;
+		this.type = type;
+		this.undetectable = undetectable;
 	}
 
 	public String id() {
