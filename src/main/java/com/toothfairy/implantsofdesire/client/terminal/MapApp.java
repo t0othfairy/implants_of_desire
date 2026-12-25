@@ -55,11 +55,28 @@ final class MapApp implements TerminalApp {
 			drawn = 0;
 		});
 		KeyMapping key = modMap();
-		if (key != null) {
+		boolean journey = FabricLoader.getInstance().isModLoaded("journeymap");
+		if (key != null || journey) {
 			screen.button(x, y + height - 18, 76, Component.translatable("screen.implants_of_desire.mod_map"), () -> {
 				screen.onClose();
-				((KeyMappingAccessor) key).implants$setClickCount(1);
+				if (journey && openJourneyMap()) {
+					return;
+				}
+				if (key != null) {
+					((KeyMappingAccessor) key).implants$setClickCount(1);
+				}
 			});
+		}
+	}
+
+	/** JourneyMap's full screen map is an ordinary screen. */
+	private static boolean openJourneyMap() {
+		try {
+			Object map = Class.forName("journeymap.client.ui.fullscreen.Fullscreen").getConstructor().newInstance();
+			Minecraft.getInstance().setScreen((net.minecraft.client.gui.screens.Screen) map);
+			return true;
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return false;
 		}
 	}
 
