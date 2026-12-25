@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
 
 /** What the client knows about players' implants. */
 public final class ClientState {
@@ -247,17 +248,17 @@ public final class ClientState {
 		return packet == null ? 0 : packet.call();
 	}
 
-	private static java.util.List<net.minecraft.core.BlockPos> devices = java.util.List.of();
+	private static java.util.List<BlockPos> devices = java.util.List.of();
 	private static final Map<Integer, Long> REVEALED = new HashMap<>();
 	private static final Map<Integer, Long> HIDDEN = new HashMap<>();
 	private static long queryUntil;
 	private static long psychosisUntil;
 
 	static void devices(java.util.List<Long> positions) {
-		devices = positions.stream().map(net.minecraft.core.BlockPos::of).toList();
+		devices = positions.stream().map(BlockPos::of).toList();
 	}
 
-	static java.util.List<net.minecraft.core.BlockPos> devices() {
+	static java.util.List<BlockPos> devices() {
 		return devices;
 	}
 
