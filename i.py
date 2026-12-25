@@ -1,7 +1,7 @@
 import json,urllib.request,urllib.parse,zipfile,subprocess,re
 def get(u): return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'implants-of-desire'})).read()
 out=open('report.txt','w')
-for slug,pat in [('voxelmap-updated',r'voxelmap/Map$')]:
+for slug,pat in [('xaeros-minimap',r'xaero/common/minimap/render/MinimapRenderer$'),('journeymap',r'journeymap/client/ui/UIManager$')]:
     try:
         q=urllib.parse.urlencode({'loaders':'["fabric"]','game_versions':'["1.21.1"]'})
         v=json.loads(get(f'https://api.modrinth.com/v2/project/{slug}/version?{q}'))[0]
