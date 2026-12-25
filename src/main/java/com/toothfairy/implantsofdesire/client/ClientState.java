@@ -192,7 +192,7 @@ public final class ClientState {
 		return RECHARGING;
 	}
 
-	private static Network.DeckState deck = new Network.DeckState(0, 0, java.util.List.of(), 0, 0);
+	private static Network.DeckState deck = new Network.DeckState(0, 0, java.util.List.of(), 0, 0, java.util.List.of());
 	private static long uploadEnd;
 
 	static void deck(Network.DeckState state) {
@@ -267,6 +267,7 @@ public final class ClientState {
 			case Network.Effect.REVEAL -> REVEALED.put(packet.entity(), until);
 			case Network.Effect.HIDE -> HIDDEN.put(packet.entity(), until);
 			case Network.Effect.PSYCHOSIS -> psychosisUntil = until;
+			case Network.Effect.GLITCH -> PsychosisGlitch.trigger();
 			default -> queryUntil = until;
 		}
 	}
@@ -298,7 +299,7 @@ public final class ClientState {
 		queryUntil = 0;
 		psychosisUntil = 0;
 		targets = java.util.Set.of();
-		deck = new Network.DeckState(0, 0, java.util.List.of(), 0, 0);
+		deck = new Network.DeckState(0, 0, java.util.List.of(), 0, 0, java.util.List.of());
 		RECHARGING.clear();
 		ARCHONS.clear();
 		LAST_TICK.clear();

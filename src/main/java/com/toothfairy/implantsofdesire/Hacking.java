@@ -459,7 +459,7 @@ public final class Hacking {
 				if (running.script == Script.SHORT_CIRCUIT) {
 					level.playSound(null, target.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.2F, 2.0F);
 					if (target instanceof ServerPlayer victim) {
-						ServerPlayNetworking.send(victim, Network.Glitch.INSTANCE);
+						ServerPlayNetworking.send(victim, new Network.Effect(Network.Effect.GLITCH, 0, 0));
 					}
 				}
 			}

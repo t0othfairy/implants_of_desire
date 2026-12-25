@@ -138,10 +138,6 @@ public final class ScriptMode {
 				&& (ClientState.querying() || active() && player.hasLineOfSight(entity));
 	}
 
-	static boolean highlighted(Entity entity) {
-		return active() && ClientState.isTarget(entity.getId());
-	}
-
 	public static boolean isHighlighted(Entity entity) {
 		return highlighted(entity);
 	}

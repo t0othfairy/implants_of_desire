@@ -260,6 +260,7 @@ public final class Network {
 		public static final int HIDE = 1;
 		public static final int PSYCHOSIS = 2;
 		public static final int QUERY = 3;
+		public static final int GLITCH = 4;
 		public static final Type<Effect> TYPE = new Type<>(ImplantsOfDesire.id("effect"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Effect> CODEC = StreamCodec.composite(
 				ByteBufCodecs.VAR_INT, Effect::kind, ByteBufCodecs.VAR_INT, Effect::entity,
