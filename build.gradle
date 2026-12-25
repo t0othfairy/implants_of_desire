@@ -9,9 +9,14 @@ repositories {
 	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
 	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
 	// for more information about repositories.
+	maven { url = 'https://maven.maxhenkel.de/repository/public' }
+	maven { url = 'https://repo.plasmoverse.com/releases' }
 }
 
 dependencies {
+	// Optional voice mods: only their APIs, nothing is bundled.
+	compileOnly "de.maxhenkel.voicechat:voicechat-api:2.5.0"
+	compileOnly "su.plo.voice.api:server:2.1.9"
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()

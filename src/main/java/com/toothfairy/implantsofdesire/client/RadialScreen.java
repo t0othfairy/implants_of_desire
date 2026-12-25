@@ -107,7 +107,8 @@ public class RadialScreen extends Screen {
 		}
 		ImplantItem chosen = items.get(index);
 		if (chosen == ImplantsOfDesire.DECK_BASIC || chosen == ImplantsOfDesire.DECK_ADVANCED) {
-			minecraft.setScreen(new QuickhackScreen());
+			onClose();
+			ScriptMode.toggle();
 			return;
 		}
 		int action = chosen == ImplantsOfDesire.CAMO ? Social.TOGGLE_CAMO

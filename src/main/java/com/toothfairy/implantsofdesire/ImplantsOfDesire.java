@@ -121,5 +121,9 @@ public class ImplantsOfDesire implements ModInitializer {
 		}
 		tab("scripts", scripts.get(0), output -> scripts.forEach(output::accept));
 		ImplantLogic.register();
+		Net.register();
+		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("plasmovoice")) {
+			com.toothfairy.implantsofdesire.voice.PlasmoVoiceBridge.load();
+		}
 	}
 }

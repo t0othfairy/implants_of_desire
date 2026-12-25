@@ -5,11 +5,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 
-class RedButton extends Button {
+public class RedButton extends Button {
 	/** A chosen tab stays lit. */
-	boolean lit;
+	public boolean lit;
 
-	RedButton(int x, int y, int width, int height, Component text, OnPress press) {
+	public RedButton(int x, int y, int width, int height, Component text, OnPress press) {
 		super(x, y, width, height, text, press, DEFAULT_NARRATION);
 	}
 

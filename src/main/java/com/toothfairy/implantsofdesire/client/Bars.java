@@ -4,11 +4,11 @@ import java.util.function.IntUnaryOperator;
 import net.minecraft.client.gui.GuiGraphics;
 
 /** Segmented gauges and frames in the style of the implant screen. */
-final class Bars {
+public final class Bars {
 	static final int FRAME = 0xFFFF2A45;
 
 	/** A frame with cut corners around a dark box. */
-	static void frame(GuiGraphics graphics, int x, int y, int width, int height, int color) {
+	public static void frame(GuiGraphics graphics, int x, int y, int width, int height, int color) {
 		int cut = Math.min(3, height / 3);
 		graphics.fill(x, y, x + width, y + height, 0xF0100306);
 		graphics.fill(x + cut, y, x + width, y + 1, color);
@@ -22,7 +22,7 @@ final class Bars {
 	}
 
 	/** Small bars filling the frame; the colour may differ from segment to segment. */
-	static void draw(GuiGraphics graphics, int x, int y, int width, int height, int segments, float fraction,
+	public static void draw(GuiGraphics graphics, int x, int y, int width, int height, int segments, float fraction,
 			IntUnaryOperator color) {
 		frame(graphics, x, y, width, height, FRAME);
 		float step = (width - 5) / (float) segments;

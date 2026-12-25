@@ -122,6 +122,7 @@ public class EyeScreen extends Screen {
 		EyeConfig.saveCalls(calls);
 		if (minecraft.getConnection() != null) {
 			ClientPlayNetworking.send(new Network.Eyes(eyes));
+			ClientPlayNetworking.send(new Network.CallEyes(calls));
 		}
 		minecraft.setScreen(parent);
 	}

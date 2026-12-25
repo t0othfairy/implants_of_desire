@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 final class ImplantHud {
 	private static int shownHeat;
 	private static long changedAt;
+	private static long ringAt;
 
 	static void render(GuiGraphics graphics, DeltaTracker delta) {
 		Minecraft client = Minecraft.getInstance();
@@ -25,6 +26,19 @@ final class ImplantHud {
 		int height = graphics.guiHeight();
 
 		Jumps.renderCharge(graphics);
+		ScriptMode.renderHud(graphics);
+		int call = ClientState.callState();
+		if (call != 0) {
+			int color = call == 1 ? 0xFFFF9B37 : call == 2 ? 0xFFF2FF00 : 0xFF35D1C5;
+			String names = ClientState.net().call.stream().map(entry -> (entry.speaking ? "♪ " : "") + entry.name)
+					.collect(java.util.stream.Collectors.joining(", "));
+			graphics.drawCenteredString(client.font, Component.translatable("app.implants_of_desire.calls")
+					.append(": " + names), width / 2, 12, color);
+			if (call == 1 && net.minecraft.Util.getMillis() - ringAt > 2000) {
+				ringAt = net.minecraft.Util.getMillis();
+				client.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 0.7F, 1.4F);
+			}
+		}
 		float upload = ClientState.upload();
 		if (upload >= 0) {
 			int left = width / 2 - 40;

@@ -49,6 +49,19 @@ public class ImplantScreen extends Screen {
 	private static final int ROW_HEIGHT = 20;
 	private static final int PICKER_WIDTH = 190;
 
+	/** Set when the screen only shows the implants, opened from the terminal. */
+	private Screen parent;
+
+	public ImplantScreen(Screen parent) {
+		this((BlockPos) null);
+		this.parent = parent;
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.setScreen(parent);
+	}
+
 	public ImplantScreen(BlockPos chair) {
 		super(Component.translatable("screen.implants_of_desire.title"));
 		this.chair = chair;
@@ -61,7 +74,7 @@ public class ImplantScreen extends Screen {
 		top = (height - IMAGE_HEIGHT * scale) / 2.0F;
 		minecraft.getTextureManager().getTexture(BACKGROUND).setFilter(true, false);
 		// Drawn by hand in render(), otherwise the background image would cover it.
-		eyesButton = addWidget(new RedButton(screenX(215), screenY(856), Math.max(48, Math.round(230 * scale)),
+		eyesButton = parent != null ? null : addWidget(new RedButton(screenX(215), screenY(856), Math.max(48, Math.round(230 * scale)),
 				Math.max(14, Math.round(48 * scale)), Component.translatable("screen.implants_of_desire.eyes_button"),
 				button -> minecraft.setScreen(new EyeScreen(this))));
 	}
@@ -108,7 +121,8 @@ public class ImplantScreen extends Screen {
 					tooltip = installed == null
 							? Component.translatable("screen.implants_of_desire.empty_slot")
 							: installed.getName(new ItemStack(installed)).copy().append(" · ")
-									.append(Component.translatable("screen.implants_of_desire.remove"));
+									.append(parent != null ? Component.empty()
+									: Component.translatable("screen.implants_of_desire.remove"));
 					if (installed != null && ImplantData.isProsthetic(installed.implantId)) {
 						String value = ClientState.slots(minecraft.player.getUUID())
 								.get(PartType.valueOf(part.name()).offset() + i / 2);
@@ -134,7 +148,11 @@ public class ImplantScreen extends Screen {
 
 		renderPlayer(graphics);
 		renderHumanity(graphics);
-		eyesButton.render(graphics, mouseX, mouseY, partialTick);
+		if (eyesButton != null) {
+			eyesButton.render(graphics, mouseX, mouseY, partialTick);
+		}
+		graphics.drawCenteredString(font, Component.translatable("screen.implants_of_desire.deck_ram",
+				ClientState.deck().maxRam()), screenX(836), screenY(165), 0xFF35D1C5);
 
 		Component caption = selected == null
 				? Component.translatable("screen.implants_of_desire.open")
@@ -284,6 +302,22 @@ public class ImplantScreen extends Screen {
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		double px = (mouseX - left) / scale;
 		double py = (mouseY - top) / scale;
+		if (parent != null) {
+			if (button == 1) {
+				selected = null;
+				return true;
+			}
+			for (BodyPart part : BodyPart.values()) {
+				if (part.contains(px, py)) {
+					selected = part;
+					return true;
+				}
+			}
+			if (px >= 560 && px <= 1115 && py >= 121 && py <= 829) {
+				rotating = true;
+			}
+			return true;
+		}
 		if (picking >= 0) {
 			List<Integer> found = candidates();
 			int row = Mth.floor((mouseY - pickerY) / ROW_HEIGHT);
@@ -309,7 +343,7 @@ public class ImplantScreen extends Screen {
 			selected = null;
 			return true;
 		}
-		if (eyesButton.mouseClicked(mouseX, mouseY, button)) {
+		if (eyesButton != null && eyesButton.mouseClicked(mouseX, mouseY, button)) {
 			return true;
 		}
 		if (selected != null) {

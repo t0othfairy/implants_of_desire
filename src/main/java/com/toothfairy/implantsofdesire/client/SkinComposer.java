@@ -6,6 +6,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.toothfairy.implantsofdesire.ImplantData;
 import com.toothfairy.implantsofdesire.ImplantsOfDesire;
 import java.util.Comparator;
+import com.toothfairy.implantsofdesire.Network;
+import net.minecraft.Util;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
@@ -32,12 +34,16 @@ public final class SkinComposer {
 				.sorted(Comparator.comparing((String value) -> !ImplantData.isProsthetic(ImplantData.idOf(value)))
 						.thenComparing(value -> value))
 				.toList();
-		if (implants.isEmpty() || !RenderSystem.isOnRenderThread()) {
+		Network.Social social = ClientState.social(player);
+		int call = social == null ? 0 : social.call();
+		long blink = call != 0 && Util.getMillis() % 700 < 450 ? social.callEyes() : 0L;
+		int color = blink == 0 ? 0 : EYE_COLORS[call - 1];
+		if (implants.isEmpty() && blink == 0 || !RenderSystem.isOnRenderThread()) {
 			return skin;
 		}
 		boolean slim = skin.model() == PlayerSkin.Model.SLIM;
-		String key = skin.texture() + "|" + slim + "|" + String.join(",", implants);
-		ResourceLocation texture = CACHE.computeIfAbsent(key, k -> compose(skin.texture(), implants, slim));
+		String key = skin.texture() + "|" + slim + "|" + String.join(",", implants) + "|" + blink + "|" + color;
+		ResourceLocation texture = CACHE.computeIfAbsent(key, k -> compose(skin.texture(), implants, slim, blink, color));
 		if (texture.equals(skin.texture())) {
 			return skin;
 		}
@@ -45,7 +51,7 @@ public final class SkinComposer {
 	}
 
 	/** Returns the original location if the skin cannot be processed. */
-	private static ResourceLocation compose(ResourceLocation base, List<String> implants, boolean slim) {
+	private static ResourceLocation compose(ResourceLocation base, List<String> implants, boolean slim, long blink, int color) {
 		Minecraft client = Minecraft.getInstance();
 		RenderSystem.bindTexture(client.getTextureManager().getTexture(base).getId());
 		if (GlStateManager._getTexLevelParameter(3553, 0, 4096) != 64
@@ -70,9 +76,17 @@ public final class SkinComposer {
 				ImplantsOfDesire.LOGGER.warn("Cannot apply implant texture {}", path, e);
 			}
 		}
+		for (int i = 0; i < 64; i++) {
+			if ((blink >>> i & 1L) != 0) {
+				result.setPixelRGBA(8 + i % 8, 8 + i / 8, color);
+				result.setPixelRGBA(40 + i % 8, 8 + i / 8, 0);
+			}
+		}
 		return client.getTextureManager().register("implant_skin", new DynamicTexture(result));
 	}
 
+	/** Incoming, outgoing, talking; ABGR. */
+	private static final int[] EYE_COLORS = {0xFF379BFF, 0xFF00FFF2, 0xFFC5D135};
 	/** Corners of the 16x16 areas {base, outer} of the right and the left limb. */
 	private static final int[][][] ARM_AREAS = {{{40, 16}, {40, 32}}, {{32, 48}, {48, 48}}};
 	private static final int[][][] LEG_AREAS = {{{0, 16}, {0, 32}}, {{16, 48}, {0, 48}}};

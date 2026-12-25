@@ -2,6 +2,7 @@ package com.toothfairy.implantsofdesire.client;
 
 import com.toothfairy.implantsofdesire.Archon;
 import com.toothfairy.implantsofdesire.Network;
+import com.toothfairy.implantsofdesire.NetView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
@@ -209,7 +210,40 @@ public final class ClientState {
 		return deck.uploadTotal() == 0 || left <= 0 ? -1.0F : 1.0F - left / (deck.uploadTotal() * 50.0F);
 	}
 
+	private static NetView net = new NetView();
+	private static int netVersion;
+	private static java.util.Set<Integer> targets = java.util.Set.of();
+
+	static void net(String json) {
+		net = new com.google.gson.Gson().fromJson(json, NetView.class);
+		netVersion++;
+	}
+
+	public static NetView net() {
+		return net;
+	}
+
+	public static int netVersion() {
+		return netVersion;
+	}
+
+	static void targets(java.util.List<Integer> ids) {
+		targets = new java.util.HashSet<>(ids);
+	}
+
+	static boolean isTarget(int id) {
+		return targets.contains(id);
+	}
+
+	public static int callState() {
+		Network.Social packet = Minecraft.getInstance().player == null ? null
+				: SOCIAL.get(Minecraft.getInstance().player.getUUID());
+		return packet == null ? 0 : packet.call();
+	}
+
 	static void clear() {
+		net = new NetView();
+		targets = java.util.Set.of();
 		deck = new Network.DeckState(0, 0, java.util.List.of(), 0, 0);
 		RECHARGING.clear();
 		ARCHONS.clear();

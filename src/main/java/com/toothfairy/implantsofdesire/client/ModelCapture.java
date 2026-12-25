@@ -5,6 +5,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.Vec3;
@@ -20,12 +24,37 @@ final class ModelCapture extends SinkConsumer {
 	static ModelCapture of(PlayerRenderer renderer, AbstractClientPlayer player, float partialTick, PoseStack pose,
 			double x, double y, double z) {
 		ModelCapture capture = new ModelCapture();
-		boolean[] first = {true};
+		RenderType[] body = {null};
+		String skin = player.getSkin().texture().toString();
 		// The body model is always the first thing the renderer asks a buffer for.
 		MultiBufferSource source = type -> {
-			VertexConsumer target = first[0] ? capture : SinkConsumer.NOTHING;
-			first[0] = false;
-			return target;
+			if (body[0] == null) {
+				body[0] = type;
+			}
+			// Extra body parts from other mods use the same skin.
+			return type == body[0] || type.toString().contains(skin) ? capture : SinkConsumer.NOTHING;
+		};
+		Vec3 offset = renderer.getRenderOffset(player, partialTick);
+		pose.pushPose();
+		pose.translate(x + offset.x, y + offset.y, z + offset.z);
+		renderer.render(player, player.getViewYRot(partialTick), partialTick, pose, source, 15728880);
+		pose.popPose();
+		return capture;
+	}
+
+	static <E extends Entity> ModelCapture of(EntityRenderer<E> renderer, E player, ResourceLocation texture,
+			float partialTick, PoseStack pose,
+			double x, double y, double z) {
+		ModelCapture capture = new ModelCapture();
+		RenderType[] body = {null};
+		String skin = texture.toString();
+		// The body model is always the first thing the renderer asks a buffer for.
+		MultiBufferSource source = type -> {
+			if (body[0] == null) {
+				body[0] = type;
+			}
+			// Extra body parts from other mods use the same skin.
+			return type == body[0] || type.toString().contains(skin) ? capture : SinkConsumer.NOTHING;
 		};
 		Vec3 offset = renderer.getRenderOffset(player, partialTick);
 		pose.pushPose();

@@ -13,7 +13,11 @@
     "GameRendererMixin",
     "MinecraftAccessor",
     "ContainerScreenAccessor",
-    "KeyboardInputMixin"
+    "KeyboardInputMixin",
+    "MouseHandlerMixin",
+    "GlowMixin",
+    "TeamColorMixin",
+    "KeyMappingAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

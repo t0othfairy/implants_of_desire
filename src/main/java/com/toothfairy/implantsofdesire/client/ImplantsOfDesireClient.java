@@ -41,13 +41,30 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 		});
 		KeyMapping terminalKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.implants_of_desire.terminal",
 				InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.implants_of_desire"));
+		KeyMapping scriptKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.implants_of_desire.scripts",
+				InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_CAPS_LOCK, "key.categories.implants_of_desire"));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			while (terminalKey.consumeClick()) {
+			while (scriptKey.consumeClick()) {
 				if (client.player != null && client.screen == null) {
+					ScriptMode.toggle();
+				}
+			}
+			while (terminalKey.consumeClick()) {
+				if (client.player == null || client.screen != null) {
+					continue;
+				}
+				if (ClientState.slots(client.player.getUUID()).contains(ImplantsOfDesire.EYES.implantId)) {
 					client.setScreen(new com.toothfairy.implantsofdesire.client.terminal.TerminalScreen(terminalKey::matches));
+				} else {
+					client.player.displayClientMessage(net.minecraft.network.chat.Component
+							.translatable("screen.implants_of_desire.need_eyes"), true);
 				}
 			}
 		});
+		WorldRenderEvents.AFTER_ENTITIES.register(ScriptMode::renderWorld);
+		ClientPlayNetworking.registerGlobalReceiver(Network.Targets.TYPE, (payload, context) -> ClientState.targets(payload.entities()));
+		ClientPlayNetworking.registerGlobalReceiver(Network.NetState.TYPE, (payload, context) -> ClientState.net(payload.json()));
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> sender.sendPacket(new Network.CallEyes(EyeConfig.loadCalls())));
 		ClientPlayNetworking.registerGlobalReceiver(Network.DeckState.TYPE, (payload, context) -> ClientState.deck(payload));
 		CamoRenderer.register();
 		ClientPlayNetworking.registerGlobalReceiver(Network.Cooldown.TYPE, (payload, context) -> ClientState.cooldown(payload));
@@ -63,6 +80,12 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 			}
 		});
 		ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
+			if (ScriptMode.active()) {
+				if (clicks > 0) {
+					ScriptMode.click();
+				}
+				return true;
+			}
 			if (clicks > 0 && !player.isSpectator()
 					&& ClientState.slots(player.getUUID()).contains(ImplantsOfDesire.ARCHON.implantId)) {
 				DeflectSwing.clickedAt = net.minecraft.Util.getMillis();

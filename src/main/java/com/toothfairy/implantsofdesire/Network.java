@@ -36,13 +36,15 @@ public final class Network {
 		}
 	}
 
-	public record Social(UUID player, boolean camo, boolean silent, long eyes) implements CustomPacketPayload {
+	public record Social(UUID player, boolean camo, boolean silent, long eyes, int call, long callEyes) implements CustomPacketPayload {
 		public static final Type<Social> TYPE = new Type<>(ImplantsOfDesire.id("social"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Social> CODEC = StreamCodec.composite(
 				UUIDUtil.STREAM_CODEC, Social::player,
 				ByteBufCodecs.BOOL, Social::camo,
 				ByteBufCodecs.BOOL, Social::silent,
 				ByteBufCodecs.VAR_LONG, Social::eyes,
+				ByteBufCodecs.VAR_INT, Social::call,
+				ByteBufCodecs.VAR_LONG, Social::callEyes,
 				Social::new);
 
 		@Override
@@ -187,6 +189,52 @@ public final class Network {
 
 		@Override
 		public Type<DeckEdit> type() {
+			return TYPE;
+		}
+	}
+
+	public record NetState(String json) implements CustomPacketPayload {
+		public static final Type<NetState> TYPE = new Type<>(ImplantsOfDesire.id("net_state"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, NetState> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(262144), NetState::json, NetState::new);
+
+		@Override
+		public Type<NetState> type() {
+			return TYPE;
+		}
+	}
+
+	public record NetAction(String action, String first, String second) implements CustomPacketPayload {
+		public static final Type<NetAction> TYPE = new Type<>(ImplantsOfDesire.id("net_action"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, NetAction> CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8, NetAction::action,
+				ByteBufCodecs.STRING_UTF8, NetAction::first,
+				ByteBufCodecs.STRING_UTF8, NetAction::second, NetAction::new);
+
+		@Override
+		public Type<NetAction> type() {
+			return TYPE;
+		}
+	}
+
+	public record Targets(List<Integer> entities) implements CustomPacketPayload {
+		public static final Type<Targets> TYPE = new Type<>(ImplantsOfDesire.id("targets"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Targets> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Targets::entities, Targets::new);
+
+		@Override
+		public Type<Targets> type() {
+			return TYPE;
+		}
+	}
+
+	public record CallEyes(long mask) implements CustomPacketPayload {
+		public static final Type<CallEyes> TYPE = new Type<>(ImplantsOfDesire.id("call_eyes"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, CallEyes> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_LONG, CallEyes::mask, CallEyes::new);
+
+		@Override
+		public Type<CallEyes> type() {
 			return TYPE;
 		}
 	}

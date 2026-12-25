@@ -68,6 +68,12 @@ public final class ImplantLogic {
 		Chips.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(Passives::tick));
 		PayloadTypeRegistry.playS2C().register(Network.Cooldown.TYPE, Network.Cooldown.CODEC);
+		PayloadTypeRegistry.playS2C().register(Network.Targets.TYPE, Network.Targets.CODEC);
+		PayloadTypeRegistry.playC2S().register(Network.CallEyes.TYPE, Network.CallEyes.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(Network.CallEyes.TYPE, (payload, context) -> {
+			Social.CALL_EYES.put(context.player().getUUID(), payload.mask());
+			Social.sync(context.player());
+		});
 		PayloadTypeRegistry.playS2C().register(Network.Mirage.TYPE, Network.Mirage.CODEC);
 		PayloadTypeRegistry.playC2S().register(Network.Eyes.TYPE, Network.Eyes.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Network.Eyes.TYPE, (payload, context) -> {
@@ -129,6 +135,14 @@ public final class ImplantLogic {
 	private static void registerCommand() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("implants").requires(source -> source.hasPermission(2))
+						.then(Commands.literal("augment").then(Commands.argument("target", net.minecraft.commands.arguments.EntityArgument.entity())
+							.executes(c -> {
+								var target = net.minecraft.commands.arguments.EntityArgument.getEntity(c, "target");
+								if (!target.removeTag(Hacking.AUGMENTED)) {
+									target.addTag(Hacking.AUGMENTED);
+								}
+								return 1;
+							})))
 						.then(Commands.literal("mirage").executes(c -> {
 							ServerPlayNetworking.send(c.getSource().getPlayerOrException(), Network.Mirage.INSTANCE);
 							return 1;

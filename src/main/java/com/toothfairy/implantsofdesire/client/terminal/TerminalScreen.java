@@ -1,18 +1,24 @@
 package com.toothfairy.implantsofdesire.client.terminal;
 
+import com.toothfairy.implantsofdesire.Network;
+import com.toothfairy.implantsofdesire.client.Bars;
+import com.toothfairy.implantsofdesire.client.ClientState;
+import com.toothfairy.implantsofdesire.client.RedButton;
 import java.util.function.BiPredicate;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
-/** The Cyber Terminal: a home screen of applications inside one window. */
+/** The Cyber Terminal: a grid of applications like on the concept art, each opening in the same window. */
 public class TerminalScreen extends Screen {
 	private static final int FRAME = 0xFFFF2A45;
-	/** Tells whether a key press is the terminal key. */
 	private final BiPredicate<Integer, Integer> isKey;
 	private TerminalApp open;
+	private int seen;
 	private int left;
 	private int top;
 	private int windowWidth;
@@ -23,36 +29,73 @@ public class TerminalScreen extends Screen {
 		this.isKey = isKey;
 	}
 
-	@Override
-	protected void init() {
-		windowWidth = Math.min(width - 16, 400);
-		windowHeight = Math.min(height - 16, 230);
-		left = (width - windowWidth) / 2;
-		top = (height - windowHeight) / 2;
+	static void send(String action, String first, String second) {
+		ClientPlayNetworking.send(new Network.NetAction(action, first, second));
 	}
 
-	/** Position and size of one icon tile on the home screen: five in a row. */
-	private int tileSize() {
-		return Math.min((windowWidth - 30) / 5 - 6, (windowHeight - 50) / 2 - 14);
+	/** A button of the current application. */
+	void button(int x, int y, int width, Component text, Runnable action) {
+		addRenderableWidget(new RedButton(x, y, width, 16, text, pressed -> action.run()));
+	}
+
+	/** A text field; Enter sends what is typed. */
+	EditBox field(int x, int y, int width, String hint, String value) {
+		EditBox box = new EditBox(font, x, y, width, 16, Component.translatable("screen.implants_of_desire." + hint));
+		box.setMaxLength(120);
+		box.setHint(Component.translatable("screen.implants_of_desire." + hint));
+		box.setValue(value);
+		return addRenderableWidget(box);
+	}
+
+	@Override
+	protected void init() {
+		windowWidth = Math.min(width - 12, 420);
+		windowHeight = Math.min(height - 12, 240);
+		left = (width - windowWidth) / 2;
+		top = (height - windowHeight) / 2;
+		seen = ClientState.netVersion();
+		send("look", "", "");
+		if (open != null) {
+			open.build(this, left + 6, top + 24, windowWidth - 12, windowHeight - 30);
+		}
+	}
+
+	private void show(TerminalApp app) {
+		open = app;
+		rebuildWidgets();
+	}
+
+	@Override
+	public void tick() {
+		if (seen != ClientState.netVersion()) {
+			rebuildWidgets();
+		}
+	}
+
+	private int tile() {
+		return Math.min(52, (windowHeight - 40) / 3 - 12);
 	}
 
 	private int tileX(int index) {
-		int cell = (windowWidth - 20) / 5;
-		return left + 10 + index % 5 * cell + (cell - tileSize()) / 2;
+		return left + windowWidth / 2 - tile() * 3 / 2 - 24 + index % 3 * (tile() + 24);
 	}
 
 	private int tileY(int index) {
-		int cell = (windowHeight - 28) / 2;
-		return top + 24 + index / 5 * cell + (cell - tileSize() - 10) / 2;
+		return top + 26 + index / 3 * (tile() + 12);
+	}
+
+	private boolean overTile(int index, double mouseX, double mouseY) {
+		return mouseX >= tileX(index) && mouseX < tileX(index) + tile() && mouseY >= tileY(index)
+				&& mouseY < tileY(index) + tile();
 	}
 
 	@Override
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		graphics.fill(0, 0, width, height, 0xB0000000);
-		graphics.fill(left, top, left + windowWidth, top + windowHeight, 0xF5100306);
-		graphics.renderOutline(left, top, windowWidth, windowHeight, FRAME);
-		graphics.fill(left, top + 20, left + windowWidth, top + 21, FRAME);
-		graphics.fill(left + windowWidth - 60, top - 3, left + windowWidth - 12, top, FRAME);
+		Bars.frame(graphics, left, top, windowWidth, windowHeight, FRAME);
+		graphics.fill(left + 3, top + 20, left + windowWidth - 3, top + 21, FRAME);
+		graphics.fill(left + 24, top - 3, left + 90, top, FRAME);
+		graphics.fill(left + windowWidth - 50, top + 8, left + windowWidth - 10, top + 12, FRAME);
 	}
 
 	@Override
@@ -60,58 +103,73 @@ public class TerminalScreen extends Screen {
 		super.render(graphics, mouseX, mouseY, partialTick);
 		graphics.drawCenteredString(font, open == null ? title : open.title(), left + windowWidth / 2, top + 7, 0xFFFF4055);
 		if (open != null) {
+			graphics.blit(open.icon(), left + 5, top + 3, 16, 16, 0, 0, 64, 64, 64, 64);
 			graphics.drawString(font, Component.literal("< ").append(Component.translatable("screen.implants_of_desire.back")),
-					left + 8, top + 7, mouseY < top + 20 && mouseX < left + 70 ? 0xFFFFFFFF : 0xFFFF8090);
-			open.render(graphics, left, top + 22, windowWidth, windowHeight - 24, mouseX, mouseY);
+					left + 24, top + 7, mouseY < top + 20 && mouseX < left + 80 ? 0xFFFFFFFF : 0xFFFF8090);
+			open.render(graphics, left + 6, top + 24, windowWidth - 12, windowHeight - 30, mouseX, mouseY);
 		} else {
-			int size = tileSize();
-			for (int i = 0; i < TerminalApps.all().size() && i < 10; i++) {
-				TerminalApp app = TerminalApps.all().get(i);
-				int x = tileX(i);
-				int y = tileY(i);
-				boolean hover = mouseX >= x && mouseX < x + size && mouseY >= y && mouseY < y + size;
-				graphics.blit(app.icon(), x, y, size, size, 0, 0, 64, 64, 64, 64);
-				if (hover) {
-					graphics.renderOutline(x - 2, y - 2, size + 4, size + 4, 0xFFFF8090);
+			Component hovered = null;
+			for (int i = 0; i < TerminalApps.all().size() && i < 9; i++) {
+				graphics.blit(TerminalApps.all().get(i).icon(), tileX(i), tileY(i), tile(), tile(), 0, 0, 64, 64, 64, 64);
+				if (overTile(i, mouseX, mouseY)) {
+					graphics.renderOutline(tileX(i) - 2, tileY(i) - 2, tile() + 4, tile() + 4, 0xFFFF8090);
+					hovered = TerminalApps.all().get(i).title();
 				}
-				graphics.drawCenteredString(font, app.title(), x + size / 2, y + size + 3, hover ? 0xFFFFFFFF : 0xFFC9A0A8);
+			}
+			if (hovered != null) {
+				graphics.renderTooltip(font, hovered, mouseX, mouseY);
 			}
 		}
-		// A scan line drifting down the window.
 		int scan = top + 21 + (int) (Util.getMillis() / 18 % Math.max(1, windowHeight - 24));
-		graphics.fill(left + 1, scan, left + windowWidth - 1, scan + 1, 0x28FF2A45);
+		graphics.fill(left + 1, scan, left + windowWidth - 1, scan + 1, 0x20FF2A45);
 	}
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		if (open != null) {
-			if (button == 1 || mouseY < top + 20 && mouseX < left + 70) {
-				open = null;
-			} else {
-				open.click(left, top + 22, windowWidth, windowHeight - 24, mouseX, mouseY);
+		if (open == null) {
+			for (int i = 0; i < TerminalApps.all().size() && i < 9; i++) {
+				if (overTile(i, mouseX, mouseY)) {
+					TerminalApp app = TerminalApps.all().get(i);
+					if (!app.launch(this)) {
+						show(app);
+					}
+					return true;
+				}
 			}
 			return true;
 		}
-		int size = tileSize();
-		for (int i = 0; i < TerminalApps.all().size() && i < 10; i++) {
-			if (mouseX >= tileX(i) && mouseX < tileX(i) + size && mouseY >= tileY(i) && mouseY < tileY(i) + size) {
-				open = TerminalApps.all().get(i);
-			}
+		if (mouseY < top + 20 && mouseX < left + 80) {
+			show(null);
+			return true;
+		}
+		if (!super.mouseClicked(mouseX, mouseY, button)) {
+			open.click(left + 6, top + 24, windowWidth - 12, windowHeight - 30, mouseX, mouseY);
 		}
 		return true;
 	}
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if (isKey.test(keyCode, scanCode)) {
+		if (getFocused() instanceof EditBox box) {
+			if (keyCode == GLFW.GLFW_KEY_ENTER && open instanceof ContactsApp contacts) {
+				contacts.enter(box);
+				return true;
+			}
+		} else if (isKey.test(keyCode, scanCode)) {
 			onClose();
 			return true;
 		}
 		if (keyCode == GLFW.GLFW_KEY_ESCAPE && open != null) {
-			open = null;
+			show(null);
 			return true;
 		}
 		return super.keyPressed(keyCode, scanCode, modifiers);
+	}
+
+	@Override
+	public void onClose() {
+		send("stop", "", "");
+		super.onClose();
 	}
 
 	@Override

@@ -20,13 +20,15 @@ public final class Social {
 	private static final double NOTICE_DISTANCE = 3.0;
 
 	static final java.util.Map<UUID, Long> EYES = new java.util.HashMap<>();
+	static final java.util.Map<UUID, Long> CALL_EYES = new java.util.HashMap<>();
 	static final Set<UUID> CAMO = new HashSet<>();
 	static final Set<UUID> PANELS = new HashSet<>();
 
 	static Network.Social packet(ServerPlayer player) {
 		return new Network.Social(player.getUUID(), CAMO.contains(player.getUUID()),
 				PANELS.contains(player.getUUID()),
-				EYES.getOrDefault(player.getUUID(), 0L));
+				EYES.getOrDefault(player.getUUID(), 0L),
+				Calls.state(player.getUUID()), CALL_EYES.getOrDefault(player.getUUID(), 0L));
 	}
 
 	static void sync(ServerPlayer player) {

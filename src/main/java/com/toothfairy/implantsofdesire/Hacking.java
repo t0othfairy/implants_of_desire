@@ -27,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Server side of cyberdecks: memory, installed scripts and uploads. The client is never trusted. */
 public final class Hacking {
+	static final String AUGMENTED = "implants_of_desire.augmented";
 	private static final double RANGE = 40.0;
 	private static final float RAM_PER_TICK = 0.5F / 20.0F;
 
@@ -89,6 +90,12 @@ public final class Hacking {
 		if (state.script != null && --state.left <= 0) {
 			finish(player, state);
 		}
+		if (player.tickCount % 10 == 0 && deck != null) {
+			List<Integer> found = player.serverLevel().getEntitiesOfClass(LivingEntity.class,
+					player.getBoundingBox().inflate(RANGE), entity -> entity != player && hackable(entity))
+					.stream().map(Entity::getId).toList();
+			ServerPlayNetworking.send(player, new Network.Targets(found));
+		}
 		if ((int) Math.max(0, state.ram) != state.shownRam || max != state.shownMax) {
 			state.shownRam = (int) Math.max(0, state.ram);
 			state.shownMax = max;
@@ -102,6 +109,13 @@ public final class Hacking {
 				&& player.distanceTo(living) <= RANGE && player.hasLineOfSight(living) ? living : null;
 	}
 
+	/** Only what has implants can be hacked. */
+	private static boolean hackable(LivingEntity entity) {
+		return entity instanceof ServerPlayer player
+				? ImplantLogic.get(player).slots().stream().anyMatch(slot -> !slot.isEmpty())
+				: entity.getTags().contains(AUGMENTED);
+	}
+
 	private static void start(ServerPlayer player, Network.Hack request) {
 		Deck deck = deck(player);
 		Script script = Script.byId(request.script());
@@ -111,7 +125,7 @@ public final class Hacking {
 			return;
 		}
 		LivingEntity target = target(player, request.target());
-		if (target == null) {
+		if (target == null || !hackable(target)) {
 			tell(player, "hack_failed");
 			return;
 		}
