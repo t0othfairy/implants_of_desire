@@ -1,0 +1,13 @@
+name: inspect
+on: [push]
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 i.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "inspect-${{ github.run_number }}" report.txt --prerelease --latest=false --target "${{ github.sha }}" --title inspect --notes inspect
