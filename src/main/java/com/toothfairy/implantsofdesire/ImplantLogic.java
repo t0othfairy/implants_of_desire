@@ -217,6 +217,11 @@ public final class ImplantLogic {
 					|| current.slots().stream().map(ImplantData::idOf).anyMatch(implant.implantId::equals)) {
 				return;
 			}
+			if (implant.implantId.equals("gravity_feet")
+					&& current.slots().stream().map(ImplantData::idOf).noneMatch(id -> id.endsWith("_legs"))) {
+				player.displayClientMessage(Component.translatable("message.implants_of_desire.need_leg_prosthetics"), true);
+				return;
+			}
 			player.setAttached(data, current.withSlot(slot, implant.implantId));
 			stack.shrink(1);
 		}
@@ -226,6 +231,18 @@ public final class ImplantLogic {
 
 	private static void cool(ServerPlayer player) {
 		ImplantData current = get(player);
+		if (Movement.clinging(player)) {
+			// The boots cost 2 heat a second while holding on, on top of the other active implants.
+			float heat = Math.min(Stats.maxHeat(current.slots()), current.heat() + 2.0F / 20.0F);
+			player.setAttached(data, current.withHeat(heat, Math.max(current.coolDelay(), 60)));
+			if ((int) Math.ceil(heat) != (int) Math.ceil(current.heat())) {
+				broadcast(player, state(player));
+			}
+			if (heat >= Stats.maxHeat(current.slots())) {
+				Movement.boots(player, false);
+			}
+			current = get(player);
+		}
 		boolean camo = Social.CAMO.contains(player.getUUID());
 		boolean silent = Social.PANELS.contains(player.getUUID());
 		if (camo && !current.slots().contains(CAMO)) {
@@ -250,6 +267,9 @@ public final class ImplantLogic {
 				Social.camoOff(player);
 				Social.silentOff(player);
 			}
+			return;
+		}
+		if (Movement.clinging(player)) {
 			return;
 		}
 		if (current.heat() <= 0.0F) {

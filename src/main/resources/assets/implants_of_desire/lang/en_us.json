@@ -217,5 +217,17 @@
   "message.implants_of_desire.ice": "ICE stopped an enemy script",
   "message.implants_of_desire.blocked": "The target is protected",
   "message.implants_of_desire.no_camera": "Cannot connect to this camera",
-  "message.implants_of_desire.friendly": "You are marked as authorised"
+  "message.implants_of_desire.friendly": "You are marked as authorised",
+  "item.implants_of_desire.palm_hook": "Palm Grappling Hook",
+  "tooltip.implants_of_desire.palm_hook": "Pulls you to a block or a target to you, up to 20 blocks",
+  "item.implants_of_desire.gravity_feet": "Gravity Feet",
+  "tooltip.implants_of_desire.gravity_feet": "Walk on walls and ceilings, 2 heat a second. Needs leg prosthetics",
+  "item.implants_of_desire.monovisor": "Monovisor",
+  "tooltip.implants_of_desire.monovisor": "Replaces cyber eyes. Move it in the eye menu",
+  "key.implants_of_desire.hook": "Fire the hook",
+  "message.implants_of_desire.need_leg_prosthetics": "Install leg prosthetics first",
+  "message.implants_of_desire.boots_on": "Feet on",
+  "message.implants_of_desire.boots_off": "Feet off",
+  "screen.implants_of_desire.tab_visor": "Visor",
+  "screen.implants_of_desire.visor_hint": "Arrows move the visor on the face"
 }

@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Paints implant textures over a player's skin. */
 public final class SkinComposer {
-	private static final List<String> TEXTURED = List.of("sixth_sense_stimulator", "radiator_plate", "archon_accelerator", "chip_slot");
+	private static final List<String> TEXTURED = List.of("sixth_sense_stimulator", "radiator_plate", "archon_accelerator", "chip_slot", "palm_hook", "monovisor");
 	private static final Map<String, ResourceLocation> CACHE = new HashMap<>();
 	/** Base layer areas {x, y, width, height} and the offset to their outer layer. */
 	private static final int[][] LAYERS = {
@@ -38,12 +38,17 @@ public final class SkinComposer {
 		int call = social == null ? 0 : social.call();
 		long blink = call != 0 && Util.getMillis() % 700 < 450 ? social.callEyes() : 0L;
 		int color = blink == 0 ? 0 : EYE_COLORS[call - 1];
+		Network.Look look = ClientState.look(player);
+		int visor = look == null || !implants.contains("monovisor") ? 0 : look.visorX() + 100 * look.visorY();
+		// During a call the visor's yellow lights take the call's colour.
+		int visorColor = implants.contains("monovisor") && call != 0 && Util.getMillis() % 700 < 450 ? EYE_COLORS[call - 1] : 0;
 		if (implants.isEmpty() && blink == 0 || !RenderSystem.isOnRenderThread()) {
 			return skin;
 		}
 		boolean slim = skin.model() == PlayerSkin.Model.SLIM;
-		String key = skin.texture() + "|" + slim + "|" + String.join(",", implants) + "|" + blink + "|" + color;
-		ResourceLocation texture = CACHE.computeIfAbsent(key, k -> compose(skin.texture(), implants, slim, blink, color));
+		String key = skin.texture() + "|" + slim + "|" + String.join(",", implants) + "|" + blink + "|" + color + "|" + visor + "|" + visorColor;
+		ResourceLocation texture = CACHE.computeIfAbsent(key, k -> compose(skin.texture(), implants, slim, blink, color,
+				look == null ? 0 : look.visorX(), look == null ? 0 : look.visorY(), visorColor));
 		if (texture.equals(skin.texture())) {
 			return skin;
 		}
@@ -51,7 +56,8 @@ public final class SkinComposer {
 	}
 
 	/** Returns the original location if the skin cannot be processed. */
-	private static ResourceLocation compose(ResourceLocation base, List<String> implants, boolean slim, long blink, int color) {
+	private static ResourceLocation compose(ResourceLocation base, List<String> implants, boolean slim, long blink, int color,
+			int visorX, int visorY, int visorColor) {
 		Minecraft client = Minecraft.getInstance();
 		RenderSystem.bindTexture(client.getTextureManager().getTexture(base).getId());
 		if (GlStateManager._getTexLevelParameter(3553, 0, 4096) != 64
@@ -64,11 +70,15 @@ public final class SkinComposer {
 			String implant = ImplantData.idOf(value);
 			boolean prosthetic = ImplantData.isProsthetic(implant);
 			ResourceLocation path = ImplantsOfDesire.id("textures/implant/" + implant
-					+ (prosthetic ? slim ? "_slim" : "_wide" : "") + ".png");
+					+ (prosthetic || implant.equals("palm_hook") ? slim ? "_slim" : "_wide" : "") + ".png");
 			try (InputStream stream = client.getResourceManager().open(path);
 					NativeImage overlay = NativeImage.read(stream)) {
 				if (prosthetic) {
 					replace(result, overlay, implant.endsWith("_arms") ? ARM_AREAS : LEG_AREAS, value);
+				} else if (implant.equals("monovisor")) {
+					try (NativeImage moved = visor(overlay, visorX, visorY, visorColor)) {
+						paint(result, moved);
+					}
 				} else {
 					paint(result, overlay);
 				}
@@ -105,6 +115,26 @@ public final class SkinComposer {
 				}
 			}
 		}
+	}
+
+	/** Shifts the visor around the head's side band and up or down; yellow pixels can be recoloured. */
+	private static NativeImage visor(NativeImage source, int dx, int dy, int color) {
+		NativeImage out = new NativeImage(64, 64, true);
+		for (int layer = 0; layer <= 32; layer += 32) {
+			for (int x = 0; x < 32; x++) {
+				for (int y = 8; y < 16; y++) {
+					int pixel = source.getPixelRGBA(layer + x, y);
+					int toY = y + dy;
+					if (pixel >>> 24 == 0 || toY < 8 || toY > 15) {
+						continue;
+					}
+					// ABGR: yellow has much red and green and little blue.
+					boolean yellow = (pixel & 255) > 180 && (pixel >> 8 & 255) > 140 && (pixel >> 16 & 255) < 100;
+					out.setPixelRGBA(layer + Math.floorMod(x + dx, 32), toY, yellow && color != 0 ? color : pixel);
+				}
+			}
+		}
+		return out;
 	}
 
 	private static void paint(NativeImage skin, NativeImage overlay) {

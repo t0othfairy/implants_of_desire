@@ -272,6 +272,35 @@ public final class Network {
 		}
 	}
 
+	/** How a player looks and stands: visor offset and which surface the feet are on. */
+	public record Look(UUID player, int visorX, int visorY, boolean boots, int surface) implements CustomPacketPayload {
+		public static final Type<Look> TYPE = new Type<>(ImplantsOfDesire.id("look"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Look> CODEC = StreamCodec.composite(
+				UUIDUtil.STREAM_CODEC, Look::player, ByteBufCodecs.VAR_INT, Look::visorX, ByteBufCodecs.VAR_INT, Look::visorY,
+				ByteBufCodecs.BOOL, Look::boots, ByteBufCodecs.VAR_INT, Look::surface, Look::new);
+
+		@Override
+		public Type<Look> type() {
+			return TYPE;
+		}
+	}
+
+	/** kind: MOVE_HOOK, MOVE_BOOTS, MOVE_SURFACE (value) or MOVE_VISOR (value = x + 100 * y). */
+	public record Move(int kind, int value) implements CustomPacketPayload {
+		public static final int HOOK = 0;
+		public static final int BOOTS = 1;
+		public static final int SURFACE = 2;
+		public static final int VISOR = 3;
+		public static final Type<Move> TYPE = new Type<>(ImplantsOfDesire.id("move"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Move> CODEC =
+				StreamCodec.composite(ByteBufCodecs.VAR_INT, Move::kind, ByteBufCodecs.VAR_INT, Move::value, Move::new);
+
+		@Override
+		public Type<Move> type() {
+			return TYPE;
+		}
+	}
+
 	/** inventorySlot -1 removes the implant from the slot. */
 	public record Install(BlockPos chair, int slot, int inventorySlot) implements CustomPacketPayload {
 		public static final Type<Install> TYPE = new Type<>(ImplantsOfDesire.id("install"));

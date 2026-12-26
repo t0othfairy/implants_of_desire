@@ -27,6 +27,7 @@ public final class Jumps {
 		if (player == null) {
 			return;
 		}
+		GravityBoots.apply(input);
 		boolean pressed = input.jumping;
 		boolean first = pressed && !held;
 		held = pressed;

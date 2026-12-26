@@ -18,5 +18,12 @@
     "sounds": [
       "implants_of_desire:second_heart"
     ]
+  },
+  "deflect": {
+    "sounds": [
+      "implants_of_desire:deflect1",
+      "implants_of_desire:deflect2",
+      "implants_of_desire:deflect3"
+    ]
   }
 }

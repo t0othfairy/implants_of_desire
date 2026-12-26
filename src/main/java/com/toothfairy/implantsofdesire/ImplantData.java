@@ -24,6 +24,11 @@ public record ImplantData(List<String> slots, float heat, int coolDelay, int hum
 		return at < 0 ? slot : slot.substring(0, at);
 	}
 
+	/** Cyber eyes and the monovisor do the same job. */
+	public static boolean hasEyes(List<String> slots) {
+		return slots.contains("cyber_eyes") || slots.contains("monovisor");
+	}
+
 	public static boolean isProsthetic(String id) {
 		return id.endsWith("_arms") || id.endsWith("_legs");
 	}

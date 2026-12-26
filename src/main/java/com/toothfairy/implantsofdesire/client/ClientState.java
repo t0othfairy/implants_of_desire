@@ -291,7 +291,18 @@ public final class ClientState {
 		return Util.getMillis() < psychosisUntil;
 	}
 
+	private static final Map<UUID, Network.Look> LOOKS = new HashMap<>();
+
+	static void look(Network.Look packet) {
+		LOOKS.put(packet.player(), packet);
+	}
+
+	public static Network.Look look(UUID player) {
+		return LOOKS.get(player);
+	}
+
 	static void clear() {
+		LOOKS.clear();
 		net = new NetView();
 		netJson = "";
 		devices = java.util.List.of();

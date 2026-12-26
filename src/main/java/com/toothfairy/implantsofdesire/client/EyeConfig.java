@@ -29,6 +29,17 @@ final class EyeConfig {
 		write(CALLS, mask);
 	}
 
+	private static final Path VISOR = FabricLoader.getInstance().getConfigDir().resolve("implants_of_desire_visor.txt");
+
+	/** Offset packed as x + 100 * y. */
+	static int loadVisor() {
+		return (int) read(VISOR);
+	}
+
+	static void saveVisor(int value) {
+		write(VISOR, value);
+	}
+
 	private static long read(Path file) {
 		try {
 			return Files.exists(file) ? Long.parseUnsignedLong(Files.readString(file).trim(), 16) : 0L;

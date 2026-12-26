@@ -17,6 +17,9 @@ public class EyeScreen extends Screen {
 	private long eyes = EyeConfig.load();
 	private long calls = EyeConfig.loadCalls();
 	private boolean callTab;
+	private boolean visorTab;
+	private int visorX;
+	private int visorY;
 	private int preview = -1;
 	private int cell;
 	private int gridX;
@@ -25,6 +28,9 @@ public class EyeScreen extends Screen {
 	public EyeScreen(Screen parent) {
 		super(Component.translatable("screen.implants_of_desire.eyes_title"));
 		this.parent = parent;
+		int saved = EyeConfig.loadVisor();
+		visorX = Math.floorMod(saved + 50, 100) - 50;
+		visorY = (saved - visorX) / 100;
 	}
 
 	private RedButton button(int x, int y, int width, String key, Runnable action) {
@@ -37,9 +43,28 @@ public class EyeScreen extends Screen {
 		cell = Math.max(8, Math.min(20, (height - 128) / 8));
 		gridX = width / 2 - cell * 4;
 		gridY = 58;
-		button(width / 2 - 82, 20, 80, "tab_eyes", () -> switchTab(false)).lit = !callTab;
-		button(width / 2 + 2, 20, 80, "tab_calls", () -> switchTab(true)).lit = callTab;
+		button(width / 2 - 124, 20, 80, "tab_eyes", () -> switchTab(false)).lit = !callTab && !visorTab;
+		button(width / 2 - 40, 20, 80, "tab_calls", () -> switchTab(true)).lit = callTab;
+		button(width / 2 + 44, 20, 80, "tab_visor", () -> {
+			visorTab = true;
+			callTab = false;
+			rebuildWidgets();
+		}).lit = visorTab;
 		int y = gridY + cell * 8 + 10;
+		if (visorTab) {
+			String[] arrows = {"←", "→", "↑", "↓"};
+			int[][] steps = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+			for (int i = 0; i < 4; i++) {
+				int[] step = steps[i];
+				addRenderableWidget(new RedButton(width / 2 - 82 + i * 42, y, 38, 18, Component.literal(arrows[i]), pressed -> {
+					visorX = Math.max(-8, Math.min(8, visorX + step[0]));
+					visorY = Math.max(-5, Math.min(3, visorY + step[1]));
+					sendVisor();
+				}));
+			}
+			button(width / 2 - 40, y + 22, 80, "done", this::onClose);
+			return;
+		}
 		if (callTab) {
 			for (int i = 0; i < NAMES.length; i++) {
 				int index = i;
@@ -56,7 +81,16 @@ public class EyeScreen extends Screen {
 		button(width / 2 + 2, y + 22, 80, "done", this::onClose);
 	}
 
+	/** Sent at once, so the change shows on the model. */
+	private void sendVisor() {
+		EyeConfig.saveVisor(visorX + 100 * visorY);
+		if (minecraft.getConnection() != null) {
+			ClientPlayNetworking.send(new Network.Move(Network.Move.VISOR, visorX + 100 * visorY));
+		}
+	}
+
 	private void switchTab(boolean toCalls) {
+		visorTab = false;
 		callTab = toCalls;
 		preview = -1;
 		rebuildWidgets();
@@ -73,7 +107,7 @@ public class EyeScreen extends Screen {
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		super.render(graphics, mouseX, mouseY, partialTick);
 		graphics.drawCenteredString(font, title, width / 2, 9, 0xFFFF4055);
-		graphics.drawCenteredString(font, Component.translatable(callTab
+		graphics.drawCenteredString(font, Component.translatable(visorTab ? "screen.implants_of_desire.visor_hint" : callTab
 				? "screen.implants_of_desire.calls_hint" : "screen.implants_of_desire.eyes_hint"),
 				width / 2, 43, 0xFFFF8090);
 		if (minecraft.player == null) {
@@ -83,7 +117,7 @@ public class EyeScreen extends Screen {
 		graphics.blit(skin, gridX, gridY, cell * 8, cell * 8, 8, 8, 8, 8, 64, 64);
 		graphics.blit(skin, gridX, gridY, cell * 8, cell * 8, 40, 8, 8, 8, 64, 64);
 		boolean lit = Util.getMillis() / 400 % 2 == 0;
-		long mask = callTab ? calls : eyes;
+		long mask = visorTab ? 0L : callTab ? calls : eyes;
 		for (int i = 0; i < 64; i++) {
 			if ((mask >>> i & 1) == 0) {
 				continue;
@@ -101,6 +135,9 @@ public class EyeScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		if (visorTab) {
+			return super.mouseClicked(mouseX, mouseY, button);
+		}
 		double column = (mouseX - gridX) / cell;
 		double row = (mouseY - gridY) / cell;
 		if (column >= 0 && column < 8 && row >= 0 && row < 8) {

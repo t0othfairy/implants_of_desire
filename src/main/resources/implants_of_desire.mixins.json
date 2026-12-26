@@ -8,7 +8,8 @@
     "MobMixin",
     "TargetingConditionsMixin",
     "InventoryMenuMixin",
-    "compat.SentryMixin"
+    "compat.SentryMixin",
+    "FlightCheckAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

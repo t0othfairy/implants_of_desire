@@ -20,7 +20,7 @@ public final class SilentRenderer {
 	public static boolean visibleToViewer() {
 		Minecraft client = Minecraft.getInstance();
 		return client.player != null && (cameraView(client)
-				|| ClientState.slots(client.player.getUUID()).contains("cyber_eyes"));
+				|| com.toothfairy.implantsofdesire.ImplantData.hasEyes(ClientState.slots(client.player.getUUID())));
 	}
 
 	private static boolean cameraView(Minecraft client) {

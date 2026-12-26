@@ -217,5 +217,17 @@
   "message.implants_of_desire.ice": "Лёд погасил вражеский скрипт",
   "message.implants_of_desire.blocked": "Цель защищена",
   "message.implants_of_desire.no_camera": "К этой камере не подключиться",
-  "message.implants_of_desire.friendly": "Вы отмечены как свой"
+  "message.implants_of_desire.friendly": "Вы отмечены как свой",
+  "item.implants_of_desire.palm_hook": "Крюк-кошка в ладони",
+  "tooltip.implants_of_desire.palm_hook": "Подтягивает вас к блоку или цель к вам, до 20 блоков",
+  "item.implants_of_desire.gravity_feet": "Гравитационные стопы",
+  "tooltip.implants_of_desire.gravity_feet": "Ходьба по стенам и потолку, 2 тепла в секунду. Нужны протезы ног",
+  "item.implants_of_desire.monovisor": "Моновизор",
+  "tooltip.implants_of_desire.monovisor": "Заменяет киберглаза. Положение настраивается в меню глаз",
+  "key.implants_of_desire.hook": "Выстрелить крюком",
+  "message.implants_of_desire.need_leg_prosthetics": "Сначала установите протезы ног",
+  "message.implants_of_desire.boots_on": "Стопы включены",
+  "message.implants_of_desire.boots_off": "Стопы выключены",
+  "screen.implants_of_desire.tab_visor": "Визор",
+  "screen.implants_of_desire.visor_hint": "Стрелки сдвигают визор по лицу"
 }

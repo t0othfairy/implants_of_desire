@@ -53,7 +53,7 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 				if (client.player == null || client.screen != null) {
 					continue;
 				}
-				if (ClientState.slots(client.player.getUUID()).contains(ImplantsOfDesire.EYES.implantId)) {
+				if (com.toothfairy.implantsofdesire.ImplantData.hasEyes(ClientState.slots(client.player.getUUID()))) {
 					client.setScreen(new com.toothfairy.implantsofdesire.client.terminal.TerminalScreen(terminalKey::matches));
 				} else {
 					client.player.displayClientMessage(net.minecraft.network.chat.Component
@@ -73,6 +73,19 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(Network.NetState.TYPE, (payload, context) -> ClientState.net(payload.json()));
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> sender.sendPacket(new Network.CallEyes(EyeConfig.loadCalls())));
 		ClientPlayNetworking.registerGlobalReceiver(Network.DeckState.TYPE, (payload, context) -> ClientState.deck(payload));
+		KeyMapping hookKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.implants_of_desire.hook",
+				InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.implants_of_desire"));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (hookKey.consumeClick()) {
+				if (client.player != null && client.screen == null
+						&& ClientState.slots(client.player.getUUID()).contains("palm_hook")) {
+					ClientPlayNetworking.send(new Network.Move(Network.Move.HOOK, 0));
+				}
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Network.Look.TYPE, (payload, context) -> ClientState.look(payload));
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+				sender.sendPacket(new Network.Move(Network.Move.VISOR, EyeConfig.loadVisor())));
 		CamoRenderer.register();
 		ClientPlayNetworking.registerGlobalReceiver(Network.Cooldown.TYPE, (payload, context) -> ClientState.cooldown(payload));
 		com.toothfairy.implantsofdesire.Chips.clientHasSlots = player ->

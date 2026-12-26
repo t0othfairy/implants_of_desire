@@ -113,7 +113,7 @@ public final class Archon {
 		for (ServerPlayer watcher : PlayerLookup.all(player.server)) {
 			ServerPlayNetworking.send(watcher, new Network.Deflect(player.getUUID(), hit));
 		}
-		player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 1.6F);
+		player.level().playSound(null, player.blockPosition(), ImplantsOfDesire.DEFLECT_SOUND, SoundSource.PLAYERS, 1.0F, 1.0F);
 	}
 
 	/** Without any click: knock away what is about to hit the user. It does not start the cooldown. */

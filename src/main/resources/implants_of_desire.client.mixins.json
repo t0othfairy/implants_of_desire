@@ -20,7 +20,8 @@
     "KeyMappingAccessor",
     "compat.XaeroMinimapMixin",
     "compat.JourneyMapMixin",
-    "compat.VoxelMapMixin"
+    "compat.VoxelMapMixin",
+    "PlayerModelRotationMixin"
   ],
   "injectors": {
     "defaultRequire": 1

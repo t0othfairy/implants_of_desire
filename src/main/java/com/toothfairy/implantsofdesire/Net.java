@@ -101,7 +101,7 @@ public final class Net {
 	}
 
 	private static boolean eyes(ServerPlayer player) {
-		return player != null && ImplantLogic.get(player).slots().contains(ImplantLogic.EYES);
+		return player != null && ImplantData.hasEyes(ImplantLogic.get(player).slots());
 	}
 
 	private static void tell(ServerPlayer player, String key, Object... args) {

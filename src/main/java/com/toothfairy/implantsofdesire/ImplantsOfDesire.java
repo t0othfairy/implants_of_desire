@@ -75,7 +75,14 @@ public class ImplantsOfDesire implements ModInitializer {
 	public static final ImplantItem MEGADISK = new ImplantItem("megadisk", 3, PartType.FRONTAL_LOBE, 10);
 	public static final ImplantItem MANAGER = new ImplantItem("memory_manager", 4, PartType.FRONTAL_LOBE, 12);
 
-	public static final Map<String, ImplantItem> IMPLANTS = index(DECK_PSI, EXTRA_RAM, ICE, MEGADISK, MANAGER,
+	public static final ImplantItem HOOK = new ImplantItem("palm_hook", 2, PartType.PALMS, 5);
+	public static final ImplantItem GRAVITY = new ImplantItem("gravity_feet", 4, PartType.LEGS, 14);
+	public static final ImplantItem MONOVISOR = new ImplantItem("monovisor", 1, PartType.FACE, 3);
+
+	public static final SoundEvent DEFLECT_SOUND = SoundEvent.createVariableRangeEvent(id("deflect"));
+
+	public static final Map<String, ImplantItem> IMPLANTS = index(HOOK, GRAVITY, MONOVISOR,
+			DECK_PSI, EXTRA_RAM, ICE, MEGADISK, MANAGER,
 			DECK_BASIC, DECK_ADVANCED, SIXTH_SENSE, RADIATOR, CAMO, EYES, ARCHON, SILENT,
 			CHIP_SLOT, ACCELERATOR, JOINTS, BONES, SECOND_HEART, JOTUN, ANKLES, TENDONS, HARMONIZER,
 			SIMPLE_ARMS, SIMPLE_LEGS, COPPER_ARMS, COPPER_LEGS, STEEL_ARMS, STEEL_LEGS);
@@ -128,7 +135,9 @@ public class ImplantsOfDesire implements ModInitializer {
 		}
 		scripts.add(Registry.register(BuiltInRegistries.ITEM, id("blank_script"), new Item(new Item.Properties())));
 		tab("scripts", scripts.get(0), output -> scripts.forEach(output::accept));
+		Registry.register(BuiltInRegistries.SOUND_EVENT, id("deflect"), DEFLECT_SOUND);
 		ImplantLogic.register();
+		Movement.register();
 		Net.register();
 		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("plasmovoice")) {
 			com.toothfairy.implantsofdesire.voice.PlasmoVoiceBridge.load();
