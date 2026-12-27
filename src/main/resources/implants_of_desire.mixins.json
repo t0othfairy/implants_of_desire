@@ -9,7 +9,8 @@
     "TargetingConditionsMixin",
     "InventoryMenuMixin",
     "compat.SentryMixin",
-    "FlightCheckAccessor"
+    "FlightCheckAccessor",
+    "SurfaceAimMixin"
   ],
   "injectors": {
     "defaultRequire": 1

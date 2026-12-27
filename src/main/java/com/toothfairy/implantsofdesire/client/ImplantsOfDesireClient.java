@@ -79,13 +79,26 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 			while (hookKey.consumeClick()) {
 				if (client.player != null && client.screen == null
 						&& ClientState.slots(client.player.getUUID()).contains("palm_hook")) {
-					ClientPlayNetworking.send(new Network.Move(Network.Move.HOOK, 0));
+					if (GrappleRope.active()) {
+						GrappleRope.release(true);
+					} else {
+						ClientPlayNetworking.send(new Network.Move(Network.Move.HOOK, 0));
+					}
 				}
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Network.Look.TYPE, (payload, context) -> ClientState.look(payload));
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
 				sender.sendPacket(new Network.Move(Network.Move.VISOR, EyeConfig.loadVisor())));
+		com.toothfairy.implantsofdesire.Surface.client = player -> {
+			if (player instanceof net.minecraft.client.player.LocalPlayer) {
+				return GravityBoots.surface();
+			}
+			Network.Look look = ClientState.look(player.getUUID());
+			return look == null ? 0 : look.surface();
+		};
+		ClientPlayNetworking.registerGlobalReceiver(Network.Rope.TYPE, (payload, context) -> GrappleRope.attach(payload));
+		WorldRenderEvents.AFTER_ENTITIES.register(GrappleRope::render);
 		CamoRenderer.register();
 		ClientPlayNetworking.registerGlobalReceiver(Network.Cooldown.TYPE, (payload, context) -> ClientState.cooldown(payload));
 		com.toothfairy.implantsofdesire.Chips.clientHasSlots = player ->
@@ -100,7 +113,7 @@ public class ImplantsOfDesireClient implements ClientModInitializer {
 			}
 		});
 		ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
-			if (ScriptMode.active()) {
+			if (ScriptMode.active() && ScriptMode.canHack()) {
 				if (clicks > 0) {
 					ScriptMode.click();
 				}

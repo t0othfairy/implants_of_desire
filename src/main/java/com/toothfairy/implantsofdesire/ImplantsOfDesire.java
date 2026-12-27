@@ -75,6 +75,7 @@ public class ImplantsOfDesire implements ModInitializer {
 	public static final ImplantItem MEGADISK = new ImplantItem("megadisk", 3, PartType.FRONTAL_LOBE, 10);
 	public static final ImplantItem MANAGER = new ImplantItem("memory_manager", 4, PartType.FRONTAL_LOBE, 12);
 
+	public static Item VIRUS;
 	public static final ImplantItem HOOK = new ImplantItem("palm_hook", 2, PartType.PALMS, 5);
 	public static final ImplantItem GRAVITY = new ImplantItem("gravity_feet", 4, PartType.LEGS, 14);
 	public static final ImplantItem MONOVISOR = new ImplantItem("monovisor", 1, PartType.FACE, 3);
@@ -134,6 +135,7 @@ public class ImplantsOfDesire implements ModInitializer {
 			scripts.add(Registry.register(BuiltInRegistries.ITEM, id("script_" + script.id()), new ScriptItem(script)));
 		}
 		scripts.add(Registry.register(BuiltInRegistries.ITEM, id("blank_script"), new Item(new Item.Properties())));
+		VIRUS = Registry.register(BuiltInRegistries.ITEM, id("virus"), new VirusItem());
 		tab("scripts", scripts.get(0), output -> scripts.forEach(output::accept));
 		Registry.register(BuiltInRegistries.SOUND_EVENT, id("deflect"), DEFLECT_SOUND);
 		ImplantLogic.register();

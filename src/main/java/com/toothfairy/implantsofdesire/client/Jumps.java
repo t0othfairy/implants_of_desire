@@ -27,6 +27,7 @@ public final class Jumps {
 		if (player == null) {
 			return;
 		}
+		GrappleRope.apply(input);
 		GravityBoots.apply(input);
 		boolean pressed = input.jumping;
 		boolean first = pressed && !held;

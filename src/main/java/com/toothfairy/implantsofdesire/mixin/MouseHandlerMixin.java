@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MouseHandlerMixin {
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
 	private void implants$scripts(long window, double x, double y, CallbackInfo info) {
-		if (ScriptMode.active()) {
+		if (ScriptMode.active() && ScriptMode.canScroll()) {
 			ScriptMode.scroll(y);
 			info.cancel();
 		}

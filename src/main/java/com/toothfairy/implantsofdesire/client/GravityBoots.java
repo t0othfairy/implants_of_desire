@@ -6,6 +6,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
+import com.toothfairy.implantsofdesire.Surface;
+import org.joml.Quaternionf;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
@@ -15,15 +17,16 @@ final class GravityBoots {
 	private static boolean jumpHeld;
 	private static int noAttach;
 
-	/** 1 is the ceiling, 2-5 are the horizontal directions in which a wall lies. */
-	static Direction direction(int surface) {
-		return surface == 1 ? Direction.UP : Direction.from2DDataValue(surface - 2);
-	}
-
 	private static boolean touches(LocalPlayer player, int side) {
-		Direction direction = direction(side);
+		Direction direction = Surface.direction(side);
 		return !player.level().noCollision(player,
 				player.getBoundingBox().move(direction.getStepX() * 0.08, direction.getStepY() * 0.08, direction.getStepZ() * 0.08));
+	}
+
+	/** Turned over the axis the player faces along, so the view stays pointed the same way. */
+	private static int ceiling(LocalPlayer player) {
+		Vec3 facing = Vec3.directionFromRotation(0, player.getYRot());
+		return Math.abs(facing.z) >= Math.abs(facing.x) ? 1 : 6;
 	}
 
 	private static void set(int value) {
@@ -31,6 +34,10 @@ final class GravityBoots {
 			surface = value;
 			ClientPlayNetworking.send(new Network.Move(Network.Move.SURFACE, value));
 		}
+	}
+
+	static int surface() {
+		return surface;
 	}
 
 	static void apply(Input input) {
@@ -53,7 +60,7 @@ final class GravityBoots {
 				return;
 			}
 			if (!player.onGround() && touches(player, 1)) {
-				set(1);
+				set(ceiling(player));
 			} else if (input.forwardImpulse > 0 && player.horizontalCollision) {
 				for (int side = 2; side <= 5; side++) {
 					if (touches(player, side)) {
@@ -66,10 +73,11 @@ final class GravityBoots {
 				return;
 			}
 		}
+		boolean above = surface == 1 || surface == 6;
 		if (input.shiftKeyDown || jump && surface != 0) {
 			// Push off.
-			Direction away = direction(surface).getOpposite();
-			player.setDeltaMovement(away.getStepX() * 0.35, surface == 1 ? -0.2 : 0.3, away.getStepZ() * 0.35);
+			Direction away = Surface.direction(surface).getOpposite();
+			player.setDeltaMovement(away.getStepX() * 0.35, above ? -0.2 : 0.3, away.getStepZ() * 0.35);
 			input.jumping = false;
 			noAttach = 10;
 			set(0);
@@ -77,27 +85,16 @@ final class GravityBoots {
 		}
 		// Speed follows the movement attribute, so slowed or sped up time applies here too.
 		double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED) * (player.isSprinting() ? 2.6 : 2.0);
-		Vec3 wish = Vec3.ZERO;
-		Vec3 view = player.getViewVector(1.0F);
+		// Walking directions are the usual ones, turned with the surface.
+		Quaternionf rotation = Surface.rotation(surface);
 		Vec3 flat = Vec3.directionFromRotation(0, player.getYRot());
-		Vec3 right = new Vec3(-flat.z, 0, flat.x);
-		if (surface == 1) {
-			wish = flat.scale(input.forwardImpulse).add(right.scale(-input.leftImpulse));
-		} else {
-			Vec3 normal = Vec3.atLowerCornerOf(direction(surface).getNormal());
-			// W goes where you look along the wall; looking straight at it, upwards.
-			Vec3 forward = view.subtract(normal.scale(view.dot(normal)));
-			forward = forward.lengthSqr() < 0.12 ? new Vec3(0, 1, 0) : forward.normalize();
-			Vec3 side = forward.cross(normal).normalize();
-			if (side.dot(right) < 0) {
-				side = side.scale(-1);
-			}
-			wish = forward.scale(input.forwardImpulse).add(side.scale(-input.leftImpulse));
-		}
+		Vec3 forward = Surface.rotate(rotation, flat);
+		Vec3 right = Surface.rotate(rotation, new Vec3(-flat.z, 0, flat.x));
+		Vec3 wish = forward.scale(input.forwardImpulse).add(right.scale(-input.leftImpulse));
 		if (wish.lengthSqr() > 1) {
 			wish = wish.normalize();
 		}
-		Direction into = direction(surface);
+		Direction into = Surface.direction(surface);
 		Vec3 press = new Vec3(into.getStepX(), into.getStepY(), into.getStepZ()).scale(0.08);
 		player.setDeltaMovement(wish.scale(speed).add(press));
 		// The game's own walking and jumping would fight with this.
@@ -105,17 +102,17 @@ final class GravityBoots {
 		input.leftImpulse = 0;
 		input.jumping = false;
 		player.resetFallDistance();
-		if (surface != 1 && touches(player, 1) && player.getDeltaMovement().y > 0) {
-			set(1);
+		if (!above && touches(player, 1) && player.getDeltaMovement().y > 0) {
+			set(ceiling(player));
 		} else if (!touches(player, surface)) {
-			if (surface != 1) {
+			if (!above) {
 				// Step over the top edge of the wall.
-				Direction over = direction(surface);
+				Direction over = Surface.direction(surface);
 				player.setDeltaMovement(over.getStepX() * 0.2, 0.35, over.getStepZ() * 0.2);
 			}
 			noAttach = 5;
 			set(0);
-		} else if (surface == 1 && player.horizontalCollision && wish.lengthSqr() > 0) {
+		} else if (above && player.horizontalCollision && wish.lengthSqr() > 0) {
 			for (int side = 2; side <= 5; side++) {
 				if (touches(player, side)) {
 					set(side);

@@ -108,8 +108,12 @@ public class RadialScreen extends Screen {
 		}
 		ImplantItem chosen = items.get(index);
 		if (chosen == ImplantsOfDesire.HOOK || chosen == ImplantsOfDesire.GRAVITY) {
-			ClientPlayNetworking.send(new Network.Move(
-					chosen == ImplantsOfDesire.HOOK ? Network.Move.HOOK : Network.Move.BOOTS, 0));
+			if (chosen == ImplantsOfDesire.HOOK && GrappleRope.active()) {
+				GrappleRope.release(true);
+			} else {
+				ClientPlayNetworking.send(new Network.Move(
+						chosen == ImplantsOfDesire.HOOK ? Network.Move.HOOK : Network.Move.BOOTS, 0));
+			}
 			onClose();
 			return;
 		}

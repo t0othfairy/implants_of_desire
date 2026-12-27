@@ -70,6 +70,11 @@ public class TerminalScreen extends Screen {
 		}
 	}
 
+	/** Rebuild the current page after it changed something of its own. */
+	void refresh() {
+		rebuildWidgets();
+	}
+
 	private void show(TerminalApp app) {
 		open = app;
 		rebuildWidgets();

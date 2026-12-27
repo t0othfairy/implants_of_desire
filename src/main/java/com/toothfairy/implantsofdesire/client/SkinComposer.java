@@ -107,10 +107,15 @@ public final class SkinComposer {
 			if (side == 0 && value.endsWith("@L") || side == 1 && value.endsWith("@R")) {
 				continue;
 			}
-			for (int[] corner : areas[side]) {
+			for (int layer = 0; layer < 2; layer++) {
+				int[] corner = areas[side][layer];
 				for (int x = corner[0]; x < corner[0] + 16; x++) {
 					for (int y = corner[1]; y < corner[1] + 16; y++) {
-						skin.setPixelRGBA(x, y, limb.getPixelRGBA(x, y));
+						int pixel = limb.getPixelRGBA(x, y);
+						// The limb shows through the gaps; only its outer clothing is taken off.
+						if (layer == 1 || pixel >>> 24 != 0) {
+							skin.setPixelRGBA(x, y, pixel);
+						}
 					}
 				}
 			}

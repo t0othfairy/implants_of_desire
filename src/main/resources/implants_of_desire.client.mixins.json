@@ -21,7 +21,8 @@
     "compat.XaeroMinimapMixin",
     "compat.JourneyMapMixin",
     "compat.VoxelMapMixin",
-    "PlayerModelRotationMixin"
+    "PlayerModelRotationMixin",
+    "CameraMixin"
   ],
   "injectors": {
     "defaultRequire": 1

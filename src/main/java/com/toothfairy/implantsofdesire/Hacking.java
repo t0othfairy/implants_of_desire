@@ -46,13 +46,13 @@ public final class Hacking {
 	private static final class State {
 		float ram = -1;
 		String shown = "";
-		Script script;
+		Program script;
 		int target;
 		BlockPos pos = BlockPos.ZERO;
 		int left;
 		int total;
 		int spent;
-		final Map<Script, Long> ready = new HashMap<>();
+		final Map<String, Long> ready = new HashMap<>();
 		long iceReady;
 		long managerReady;
 		long queryUntil;
@@ -95,6 +95,8 @@ public final class Hacking {
 		PayloadTypeRegistry.playS2C().register(Network.DeckState.TYPE, Network.DeckState.CODEC);
 		PayloadTypeRegistry.playS2C().register(Network.Devices.TYPE, Network.Devices.CODEC);
 		PayloadTypeRegistry.playS2C().register(Network.Effect.TYPE, Network.Effect.CODEC);
+		PayloadTypeRegistry.playC2S().register(Network.VirusCreate.TYPE, Network.VirusCreate.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(Network.VirusCreate.TYPE, (payload, context) -> create(context.player(), payload));
 		PayloadTypeRegistry.playC2S().register(Network.Hack.TYPE, Network.Hack.CODEC);
 		PayloadTypeRegistry.playC2S().register(Network.DeckEdit.TYPE, Network.DeckEdit.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Network.Hack.TYPE, (payload, context) -> start(context.player(), payload));
@@ -170,7 +172,7 @@ public final class Hacking {
 		List<String> scripts = deck == null ? List.of() : scripts(player, deck);
 		long now = player.server.overworld().getGameTime();
 		List<Integer> cooldowns = scripts.stream()
-				.map(id -> (int) Math.max(0, state.ready.getOrDefault(Script.byId(id), 0L) - now)).toList();
+				.map(id -> (int) Math.max(0, state.ready.getOrDefault(id, 0L) - now)).toList();
 		int max = deck == null ? 0 : maxRam(player, deck);
 		String key = (int) Math.max(0, state.ram) + "/" + max + scripts + (state.script == null)
 				+ cooldowns.stream().map(ticks -> (ticks + 19) / 20).toList();
@@ -244,22 +246,22 @@ public final class Hacking {
 
 	private static void start(ServerPlayer player, Network.Hack request) {
 		Deck deck = deck(player);
-		Script script = Script.byId(request.script());
+		Program script = Program.of(request.script());
 		State state = state(player);
 		long now = player.server.overworld().getGameTime();
-		if (deck == null || script == null || state.script != null || player.isSpectator() || deck.level < script.level
-				|| !scripts(player, deck).contains(script.id()) || now < state.ready.getOrDefault(script, 0L)) {
+		if (deck == null || script == null || state.script != null || player.isSpectator() || deck.level < script.level()
+				|| !scripts(player, deck).contains(script.id()) || now < state.ready.getOrDefault(script.id(), 0L)) {
 			return;
 		}
 		LivingEntity target = null;
 		BlockPos pos = BlockPos.of(request.pos());
-		if (script.kind == Script.Kind.ENEMY) {
+		if (script.kind() == Script.Kind.ENEMY) {
 			target = target(player, state, request.target());
 			if (target == null) {
 				tell(player, "hack_failed");
 				return;
 			}
-		} else if (script.kind == Script.Kind.DEVICE && !state.network.contains(pos)) {
+		} else if (script.kind() == Script.Kind.DEVICE && !state.network.contains(pos)) {
 			tell(player, "hack_failed");
 			return;
 		}
@@ -276,9 +278,9 @@ public final class Hacking {
 		state.target = request.target();
 		state.pos = pos;
 		float speed = implants(player).contains("megadisk") ? 0.8F : 1.0F;
-		state.total = state.left = Math.max(1, Math.round(script.uploadTicks * speed));
-		state.ready.put(script, now + state.total + script.cooldownTicks);
-		if (target != null && !script.undetectable) {
+		state.total = state.left = Math.max(1, Math.round(script.uploadTicks() * speed));
+		state.ready.put(script.id(), now + state.total + script.cooldownTicks());
+		if (target != null && !script.undetectable()) {
 			// The victim can trace the sender 25 seconds after the upload began.
 			TRACES.add(new Trace(player, target, now + 500));
 			if (target instanceof ServerPlayer victim) {
@@ -289,10 +291,10 @@ public final class Hacking {
 	}
 
 	private static void finish(ServerPlayer player, State state) {
-		Script script = state.script;
+		Program script = state.script;
 		state.script = null;
-		if (script.kind == Script.Kind.SELF) {
-			if (script == Script.FRIENDLY_MODE) {
+		if (script.kind() == Script.Kind.SELF) {
+			if (script.script() == Script.FRIENDLY_MODE) {
 				FRIENDLY.add(player.getUUID());
 				tell(player, "friendly");
 			} else {
@@ -302,7 +304,7 @@ public final class Hacking {
 			}
 			return;
 		}
-		if (script.kind == Script.Kind.DEVICE) {
+		if (script.kind() == Script.Kind.DEVICE) {
 			tell(player, camera(player, state.pos) ? "hack_done" : "no_camera");
 			return;
 		}
@@ -311,7 +313,11 @@ public final class Hacking {
 			tell(player, "hack_failed");
 			return;
 		}
-		apply(player, script, target, state.spent);
+		if (script.script() != null) {
+			apply(player, script.script(), target, state.spent);
+		} else if (!ice(player, target)) {
+			infect(player, script, target, state.spent);
+		}
 		player.level().playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.6F);
 	}
 
@@ -353,6 +359,41 @@ public final class Hacking {
 		return from.level().getEntitiesOfClass(LivingEntity.class, from.getBoundingBox().inflate(radius),
 				entity -> entity != from && entity != player && entity.isAlive() && hackable(entity)
 						&& entity.distanceTo(from) <= radius).stream().limit(2).toList();
+	}
+
+	/** Runs every effect of a virus, on one victim or, if it spreads, on up to three. */
+	private static void infect(ServerPlayer player, Program virus, LivingEntity target, int spent) {
+		List<LivingEntity> victims = new ArrayList<>(List.of(target));
+		if ((virus.mask() & Virus.Module.SPREAD.bit()) != 0) {
+			victims.addAll(spread(player, target, 8.0));
+		}
+		for (LivingEntity victim : victims) {
+			for (Virus.Module module : Virus.modules(virus.mask())) {
+				if (module == Virus.Module.POISON) {
+					victim.addEffect(new MobEffectInstance(MobEffects.POISON, 120, 0), player);
+				} else if (module.effect != null) {
+					apply(player, module.effect, victim, spent);
+				}
+			}
+		}
+		tell(player, "hack_done");
+	}
+
+	private static void create(ServerPlayer player, Network.VirusCreate request) {
+		String name = request.name().replace(":", "").trim();
+		if (name.isEmpty() || name.length() > 20 || !Virus.valid(request.mask())) {
+			return;
+		}
+		var inventory = player.getInventory();
+		for (int i = 0; i < inventory.getContainerSize(); i++) {
+			if (inventory.getItem(i).is(BuiltInRegistries.ITEM.get(ImplantsOfDesire.id("blank_script")))) {
+				inventory.getItem(i).shrink(1);
+				inventory.placeItemBackInInventory(VirusItem.of(ImplantsOfDesire.VIRUS, Program.virusId(request.mask(), name)));
+				tell(player, "virus_made");
+				return;
+			}
+		}
+		tell(player, "need_blank");
 	}
 
 	private static void apply(ServerPlayer player, Script script, LivingEntity target, int spent) {
@@ -493,11 +534,12 @@ public final class Hacking {
 				return;
 			}
 			ItemStack stack = player.getInventory().getItem(value);
-			if (!(stack.getItem() instanceof ScriptItem item) || list.size() >= deck.slots
-					|| deck.level < item.script.level || list.contains(item.script.id())) {
+			Program program = stack.getItem() instanceof ScriptItem item ? Program.of(item.script.id())
+					: stack.getItem() instanceof VirusItem ? VirusItem.program(stack) : null;
+			if (program == null || list.size() >= deck.slots || deck.level < program.level() || list.contains(program.id())) {
 				return;
 			}
-			list.add(item.script.id());
+			list.add(program.id());
 			stack.shrink(1);
 			save(player, deck, list);
 		} else if (value >= 0 && value < list.size()) {
@@ -506,8 +548,13 @@ public final class Hacking {
 			if (removed.equals(Script.FRIENDLY_MODE.id())) {
 				FRIENDLY.remove(player.getUUID());
 			}
-			BuiltInRegistries.ITEM.getOptional(ImplantsOfDesire.id("script_" + removed))
-					.ifPresent(item -> player.getInventory().placeItemBackInInventory(new ItemStack(item)));
+			Program program = Program.of(removed);
+			if (program != null && program.script() == null) {
+				player.getInventory().placeItemBackInInventory(VirusItem.of(ImplantsOfDesire.VIRUS, removed));
+			} else {
+				BuiltInRegistries.ITEM.getOptional(ImplantsOfDesire.id("script_" + removed))
+						.ifPresent(item -> player.getInventory().placeItemBackInInventory(new ItemStack(item)));
+			}
 		}
 	}
 

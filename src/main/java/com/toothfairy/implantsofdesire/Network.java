@@ -291,12 +291,37 @@ public final class Network {
 		public static final int BOOTS = 1;
 		public static final int SURFACE = 2;
 		public static final int VISOR = 3;
+		public static final int HOOK_END = 4;
 		public static final Type<Move> TYPE = new Type<>(ImplantsOfDesire.id("move"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Move> CODEC =
 				StreamCodec.composite(ByteBufCodecs.VAR_INT, Move::kind, ByteBufCodecs.VAR_INT, Move::value, Move::new);
 
 		@Override
 		public Type<Move> type() {
+			return TYPE;
+		}
+	}
+
+	/** The hook caught a block at this point; face is the side of the block that was hit. */
+	public record Rope(double x, double y, double z, int face) implements CustomPacketPayload {
+		public static final Type<Rope> TYPE = new Type<>(ImplantsOfDesire.id("rope"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Rope> CODEC = StreamCodec.composite(
+				ByteBufCodecs.DOUBLE, Rope::x, ByteBufCodecs.DOUBLE, Rope::y, ByteBufCodecs.DOUBLE, Rope::z,
+				ByteBufCodecs.VAR_INT, Rope::face, Rope::new);
+
+		@Override
+		public Type<Rope> type() {
+			return TYPE;
+		}
+	}
+
+	public record VirusCreate(String name, int mask) implements CustomPacketPayload {
+		public static final Type<VirusCreate> TYPE = new Type<>(ImplantsOfDesire.id("virus_create"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, VirusCreate> CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8, VirusCreate::name, ByteBufCodecs.VAR_INT, VirusCreate::mask, VirusCreate::new);
+
+		@Override
+		public Type<VirusCreate> type() {
 			return TYPE;
 		}
 	}

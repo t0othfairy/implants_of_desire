@@ -38,12 +38,19 @@ public final class Movement {
 		int pullTicks;
 		Entity pulled;
 		Vec3 anchor;
+		/** Ticks the player may still hang on the rope. */
+		int roped;
 	}
 
 	private static final Map<UUID, State> STATES = new HashMap<>();
 
 	private static State state(ServerPlayer player) {
 		return STATES.computeIfAbsent(player.getUUID(), id -> new State());
+	}
+
+	static int surface(ServerPlayer player) {
+		State state = STATES.get(player.getUUID());
+		return state != null && state.boots ? state.surface : 0;
 	}
 
 	static boolean clinging(ServerPlayer player) {
@@ -69,6 +76,7 @@ public final class Movement {
 
 	static void register() {
 		PayloadTypeRegistry.playS2C().register(Network.Look.TYPE, Network.Look.CODEC);
+		PayloadTypeRegistry.playS2C().register(Network.Rope.TYPE, Network.Rope.CODEC);
 		PayloadTypeRegistry.playC2S().register(Network.Move.TYPE, Network.Move.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Network.Move.TYPE, (payload, context) -> move(context.player(), payload));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> STATES.remove(handler.player.getUUID()));
@@ -102,7 +110,7 @@ public final class Movement {
 				}
 			}
 			case Network.Move.SURFACE -> {
-				if (state.boots && request.value() >= 0 && request.value() <= 5 && state.surface != request.value()) {
+				if (state.boots && request.value() >= 0 && request.value() <= 6 && state.surface != request.value()) {
 					state.surface = request.value();
 					ImplantLogic.broadcast(player, look(player));
 				}
@@ -112,6 +120,7 @@ public final class Movement {
 					fire(player, state);
 				}
 			}
+			case Network.Move.HOOK_END -> state.roped = 0;
 			default -> {
 			}
 		}
@@ -133,13 +142,18 @@ public final class Movement {
 		if (entity != null) {
 			state.pulled = entity.getEntity();
 			state.anchor = null;
+			state.pullTicks = 30;
 		} else if (block.getType() != HitResult.Type.MISS) {
 			state.pulled = null;
 			state.anchor = block.getLocation();
+			state.pullTicks = 0;
+			// The player's own client swings on the rope; here we only allow it.
+			state.roped = 1200;
+			ServerPlayNetworking.send(player, new Network.Rope(state.anchor.x, state.anchor.y, state.anchor.z,
+					block.getDirection().get3DDataValue()));
 		} else {
 			return;
 		}
-		state.pullTicks = 30;
 		state.hookReady = now + 60;
 		ServerPlayNetworking.send(player, new Network.Cooldown("palm_hook", 60, 60));
 		player.level().playSound(null, player.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 1.0F, 1.4F);
@@ -159,19 +173,24 @@ public final class Movement {
 				((FlightCheckAccessor) player.connection).implants$setAboveGroundTicks(0);
 			}
 		}
+		if (state.roped > 0) {
+			state.roped--;
+			player.resetFallDistance();
+			((FlightCheckAccessor) player.connection).implants$setAboveGroundTicks(0);
+		}
 		if (state.pullTicks <= 0) {
 			return;
 		}
 		state.pullTicks--;
-		Entity moved = state.pulled != null ? state.pulled : player;
-		Vec3 goal = state.pulled != null ? player.position().add(player.getLookAngle().scale(1.5)) : state.anchor;
-		if (moved.isRemoved() || goal == null || moved.level() != player.level() || player.isShiftKeyDown()) {
+		Entity moved = state.pulled;
+		Vec3 goal = player.position().add(player.getLookAngle().scale(1.5));
+		if (moved == null || moved.isRemoved() || moved.level() != player.level() || player.isShiftKeyDown()) {
 			state.pullTicks = 0;
 			return;
 		}
 		Vec3 to = goal.subtract(moved.position());
 		Vec3 from = player.getEyePosition().add(0, -0.3, 0);
-		Vec3 rope = (state.pulled != null ? moved.position().add(0, moved.getBbHeight() / 2, 0) : state.anchor).subtract(from);
+		Vec3 rope = moved.position().add(0, moved.getBbHeight() / 2, 0).subtract(from);
 		for (int i = 1; i <= 10; i++) {
 			Vec3 at = from.add(rope.scale(i / 10.0));
 			player.serverLevel().sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 1, 0, 0, 0, 0);
@@ -180,7 +199,9 @@ public final class Movement {
 			state.pullTicks = 0;
 			moved.setDeltaMovement(to.scale(0.2));
 		} else {
-			moved.setDeltaMovement(to.normalize().scale(Math.min(1.2, to.length() * 0.35)).add(0, 0.08, 0));
+			// Pulled like on a line: it gathers speed instead of jumping to it.
+			moved.setDeltaMovement(moved.getDeltaMovement().scale(0.85)
+					.add(to.normalize().scale(Math.min(0.28, to.length() * 0.06))).add(0, 0.06, 0));
 		}
 		moved.hurtMarked = true;
 		moved.resetFallDistance();
